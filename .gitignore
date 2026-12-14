@@ -1,0 +1,19 @@
+# Build output
+build/
+build-*/
+cmake-build-*/
+out/
+
+# Emscripten output copied into web/
+web/kfchess.js
+web/kfchess.wasm
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+*.user
+
+# OS
+Thumbs.db
+.DS_Store

@@ -17,6 +17,7 @@ add_executable(kfchess_tests
     TypesTest.cpp
     PieceTest.cpp
     MovingPieceTest.cpp
+    BoardTest.cpp
 )
 target_link_libraries(kfchess_tests PRIVATE kfchess_core GTest::gtest_main)
 

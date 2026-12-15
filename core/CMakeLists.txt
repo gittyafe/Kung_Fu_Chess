@@ -1,4 +1,5 @@
 add_library(kfchess_core
+    src/Board.cpp
     src/Position.cpp
     src/Types.cpp
 )

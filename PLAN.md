@@ -54,8 +54,8 @@ KF_Chess_Cpp/
 
 ## שלב 0: הכנה (כיום אחד)
 
-- [ ] **כלים:** התקנת CMake, Ninja, GCC (WinLibs) ו-emsdk
-- [ ] **בדיקת סביבה:** "Hello World" שמתקמפל גם כתוכנה רגילה וגם ל-WebAssembly ונפתח בדפדפן
+- [x] **כלים:** התקנת CMake, Ninja, GCC (WinLibs) ו-emsdk
+- [x] **בדיקת סביבה:** "Hello World" שמתקמפל גם כתוכנה רגילה וגם ל-WebAssembly ונפתח בדפדפן
 - [x] **נכסים:** להעתיק מהמקור את `pieces/`, `sounds/` ו-`board.csv`
 - [ ] **זכויות:** לבדוק שמותר לפרסם את ה-sprites ואת הצלילים
 - [ ] **GitHub:** ליצור מאגר ולחבר אותו (`git remote add origin ...`)

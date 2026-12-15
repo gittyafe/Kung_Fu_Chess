@@ -5,11 +5,19 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# Phase 0: a single "hello" program, used to check that both the native
-# toolchain and Emscripten work. It is replaced by the real core in phase 1.
-add_executable(hello tools/hello.cpp)
-
+# Unit tests run natively. The browser build doesn't need them.
 if(EMSCRIPTEN)
-    # Produces hello.html + hello.js + hello.wasm, openable with emrun.
-    set_target_properties(hello PROPERTIES SUFFIX ".html")
+    set(KFCHESS_TESTS_DEFAULT OFF)
+else()
+    set(KFCHESS_TESTS_DEFAULT ON)
+endif()
+option(KFCHESS_BUILD_TESTS "Build the unit tests" ${KFCHESS_TESTS_DEFAULT})
+
+# The game engine: no graphics, no I/O, so it can run anywhere
+# (desktop, browser, server).
+add_subdirectory(core)
+
+if(KFCHESS_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
 endif()

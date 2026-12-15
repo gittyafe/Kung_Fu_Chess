@@ -69,15 +69,17 @@ KF_Chess_Cpp/
 
 ממירים לפי סדר התלויות, ולכל מחלקה ממירים גם את קובץ הבדיקות שלה ב-GoogleTest:
 
-| # | מחלקות | בדיקות להמרה (מהמקור) |
-|---|---|---|
-| 1 | `Position`, `State`, `MoveStatus`, `Role` | `PositionTest` |
-| 2 | `Piece`, `MovingPiece` | `MovingPieceTest` |
-| 3 | `Board` | `BoardTest` |
-| 4 | `MoveGeometry`, `MotionValidity` | `MoveGeometryTest`, `MotionValidityTest` |
-| 5 | `RealTimeArbiter` | `RealTimeArbiterTest` |
-| 6 | `GameEngine` | `GameEngineTest` |
-| 7 | `BoardParser`, `BoardPrinter`, `BoardLoader`, `ScriptRunner` | `BoardParserTest`, `BoardPrinterTest`, `ScriptRunnerTest` |
+| # | מחלקות | בדיקות להמרה (מהמקור) | מצב |
+|---|---|---|---|
+| 1 | `Position`, `State`, `MoveStatus`, `MoveResult` (במקור `MoveRequest`) | `PositionTest` | ✅ |
+| 2 | `Piece`, `MovingPiece` | `MovingPieceTest` | |
+| 3 | `Board` | `BoardTest` | |
+| 4 | `MoveGeometry`, `MotionValidity` | `MoveGeometryTest`, `MotionValidityTest` | |
+| 5 | `RealTimeArbiter` | `RealTimeArbiterTest` | |
+| 6 | `GameEngine` | `GameEngineTest` | |
+| 7 | `BoardParser`, `BoardPrinter`, `BoardLoader`, `ScriptRunner` | `BoardParserTest`, `BoardPrinterTest`, `ScriptRunnerTest` | |
+
+`Role` (לבן, שחור או צופה) שייך לחיבור השחקנים ולא למנוע, ולכן עבר לשלב 4.
 
 **החלטות עיצוב (זה מה שמלמד C++):**
 - **בעלות על הכלים:** `Board` מחזיק אותם ב-`std::vector<std::unique_ptr<Piece>>`.
@@ -92,7 +94,7 @@ KF_Chess_Cpp/
 - **`core` בלי תלויות:** אסור לה להכיר את raylib, כדי שתוכל לרוץ בשרת.
 
 **משימות:**
-- [ ] שלד CMake: ספרייה `kfchess_core` ו-GoogleTest דרך `FetchContent`
+- [x] שלד CMake: ספרייה `kfchess_core` ו-GoogleTest דרך `FetchContent`
 - [ ] מחלקות 1–7 עם הבדיקות שלהן
 - [ ] כלי CLI שמריץ סקריפט משחק על `board.csv`
 

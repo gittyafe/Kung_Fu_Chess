@@ -1,5 +1,7 @@
 add_library(kfchess_core
     src/Board.cpp
+    src/MotionValidity.cpp
+    src/MoveGeometry.cpp
     src/Position.cpp
     src/Types.cpp
 )

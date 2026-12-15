@@ -74,7 +74,7 @@ KF_Chess_Cpp/
 | 1 | `Position`, `State`, `MoveStatus`, `MoveResult` (במקור `MoveRequest`) | `PositionTest` | ✅ |
 | 2 | `Piece`, `MovingPiece`, `Color`, `PieceType` | `MovingPieceTest` | ✅ |
 | 3 | `Board` | `BoardTest` | ✅ |
-| 4 | `MoveGeometry`, `MotionValidity` | `MoveGeometryTest`, `MotionValidityTest` | |
+| 4 | `MoveGeometry`, `MotionValidity` | `MoveGeometryTest`, `MotionValidityTest` | ✅ |
 | 5 | `RealTimeArbiter` | `RealTimeArbiterTest` | |
 | 6 | `GameEngine` | `GameEngineTest` | |
 | 7 | `BoardParser`, `BoardPrinter`, `BoardLoader`, `ScriptRunner` | `BoardParserTest`, `BoardPrinterTest`, `ScriptRunnerTest` | |

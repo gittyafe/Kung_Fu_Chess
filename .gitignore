@@ -5,8 +5,8 @@ cmake-build-*/
 out/
 
 # Emscripten output copied into web/
-web/kfchess.js
-web/kfchess.wasm
+
+
 
 # IDEs
 .vs/

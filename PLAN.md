@@ -32,7 +32,7 @@ KF_Chess_Cpp/
 
 - [ ] **כלים להתקנה:** Visual Studio Build Tools (או MinGW), CMake, Ninja ו-emsdk (Emscripten)
 - [ ] **בדיקה שהסביבה עובדת:** "Hello World" שמתקמפל גם כתוכנה רגילה וגם ל-WebAssembly ונפתח בדפדפן
-- [ ] **נכסים:** להעתיק מהמקור את `pieces/`, `sounds/` ו-`board.csv` אל `web/assets/`
+- [x] **נכסים:** להעתיק מהמקור את `pieces/`, `sounds/` ו-`board.csv` אל `web/assets/`
 - [ ] **זכויות:** לבדוק שמותר לפרסם את ה-sprites ואת הצלילים
 - [ ] **GitHub:** ליצור מאגר ב-GitHub ולחבר אותו (`git remote add origin ...`)
 

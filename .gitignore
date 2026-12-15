@@ -4,10 +4,6 @@ build-*/
 cmake-build-*/
 out/
 
-# Emscripten output copied into web/
-
-
-
 # IDEs
 .vs/
 .vscode/

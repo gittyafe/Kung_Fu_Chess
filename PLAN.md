@@ -72,7 +72,7 @@ KF_Chess_Cpp/
 | # | מחלקות | בדיקות להמרה (מהמקור) | מצב |
 |---|---|---|---|
 | 1 | `Position`, `State`, `MoveStatus`, `MoveResult` (במקור `MoveRequest`) | `PositionTest` | ✅ |
-| 2 | `Piece`, `MovingPiece` | `MovingPieceTest` | |
+| 2 | `Piece`, `MovingPiece`, `Color`, `PieceType` | `MovingPieceTest` | ✅ |
 | 3 | `Board` | `BoardTest` | |
 | 4 | `MoveGeometry`, `MotionValidity` | `MoveGeometryTest`, `MotionValidityTest` | |
 | 5 | `RealTimeArbiter` | `RealTimeArbiterTest` | |
@@ -80,6 +80,9 @@ KF_Chess_Cpp/
 | 7 | `BoardParser`, `BoardPrinter`, `BoardLoader`, `ScriptRunner` | `BoardParserTest`, `BoardPrinterTest`, `ScriptRunnerTest` | |
 
 `Role` (לבן, שחור או צופה) שייך לחיבור השחקנים ולא למנוע, ולכן עבר לשלב 4.
+
+`PieceFactory` לא הומר: הוא חילק מספרי זיהוי ממונה גלובלי (`static`), כך שכל משחק חדש או בדיקה המשיכו את הספירה מהקודם.
+מספרי הזיהוי יינתנו במקום זה בטעינת הלוח (שורה 7), מ-0 בכל לוח.
 
 **החלטות עיצוב (זה מה שמלמד C++):**
 - **בעלות על הכלים:** `Board` מחזיק אותם ב-`std::vector<std::unique_ptr<Piece>>`.

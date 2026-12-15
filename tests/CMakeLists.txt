@@ -15,6 +15,8 @@ FetchContent_MakeAvailable(googletest)
 add_executable(kfchess_tests
     PositionTest.cpp
     TypesTest.cpp
+    PieceTest.cpp
+    MovingPieceTest.cpp
 )
 target_link_libraries(kfchess_tests PRIVATE kfchess_core GTest::gtest_main)
 

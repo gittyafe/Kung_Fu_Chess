@@ -2,9 +2,7 @@
 
 #include <gtest/gtest.h>
 
-using kfchess::MoveResult;
-using kfchess::MoveStatus;
-using kfchess::State;
+using namespace kfchess;
 
 TEST(MoveResultTest, OnlySuccessIsValid) {
     EXPECT_TRUE(MoveResult{MoveStatus::Success}.isValid());
@@ -19,4 +17,26 @@ TEST(MoveResultTest, OnlySuccessIsValid) {
 TEST(TypesTest, EnumsHaveReadableNames) {
     EXPECT_EQ(kfchess::toString(State::LongRest), "LongRest");
     EXPECT_EQ(kfchess::toString(MoveStatus::SameColorOccupied), "SameColorOccupied");
+}
+
+TEST(TypesTest, ColorCharsRoundTripAndIgnoreCase) {
+    for (Color color : {Color::White, Color::Black}) {
+        EXPECT_EQ(colorFromChar(toChar(color)), color);
+    }
+    EXPECT_EQ(colorFromChar('W'), Color::White);
+    EXPECT_EQ(colorFromChar('x'), std::nullopt);
+}
+
+TEST(TypesTest, PieceTypeCharsRoundTripAndIgnoreCase) {
+    for (PieceType type : {PieceType::King, PieceType::Queen, PieceType::Rook,
+                           PieceType::Bishop, PieceType::Knight, PieceType::Pawn}) {
+        EXPECT_EQ(pieceTypeFromChar(toChar(type)), type) << "type: " << type;
+    }
+    EXPECT_EQ(pieceTypeFromChar('n'), PieceType::Knight);
+    EXPECT_EQ(pieceTypeFromChar('Z'), std::nullopt);
+}
+
+TEST(TypesTest, OppositeColor) {
+    EXPECT_EQ(opposite(Color::White), Color::Black);
+    EXPECT_EQ(opposite(Color::Black), Color::White);
 }

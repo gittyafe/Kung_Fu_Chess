@@ -1,11 +1,62 @@
 #include "kfchess/Types.h"
 
+#include <cctype>
 #include <ostream>
 
 namespace kfchess {
 
-// A switch with no "default:" over an enum class lets the compiler warn
-// (-Wswitch) if a new value is added to the enum and not handled here.
+char toChar(Color color) {
+    return color == Color::White ? 'w' : 'b';
+}
+
+char toChar(PieceType type) {
+    switch (type) {
+        case PieceType::King:   return 'K';
+        case PieceType::Queen:  return 'Q';
+        case PieceType::Rook:   return 'R';
+        case PieceType::Bishop: return 'B';
+        case PieceType::Knight: return 'N';
+        case PieceType::Pawn:   return 'P';
+    }
+    return '?';
+}
+
+std::optional<Color> colorFromChar(char c) {
+    // std::tolower is undefined for negative chars, hence the unsigned char cast.
+    switch (std::tolower(static_cast<unsigned char>(c))) {
+        case 'w': return Color::White;
+        case 'b': return Color::Black;
+        default:  return std::nullopt;
+    }
+}
+
+std::optional<PieceType> pieceTypeFromChar(char c) {
+    switch (std::toupper(static_cast<unsigned char>(c))) {
+        case 'K': return PieceType::King;
+        case 'Q': return PieceType::Queen;
+        case 'R': return PieceType::Rook;
+        case 'B': return PieceType::Bishop;
+        case 'N': return PieceType::Knight;
+        case 'P': return PieceType::Pawn;
+        default:  return std::nullopt;
+    }
+}
+
+std::string_view toString(Color color) {
+    return color == Color::White ? "White" : "Black";
+}
+
+std::string_view toString(PieceType type) {
+    switch (type) {
+        case PieceType::King:   return "King";
+        case PieceType::Queen:  return "Queen";
+        case PieceType::Rook:   return "Rook";
+        case PieceType::Bishop: return "Bishop";
+        case PieceType::Knight: return "Knight";
+        case PieceType::Pawn:   return "Pawn";
+    }
+    return "Unknown";
+}
 
 std::string_view toString(State state) {
     switch (state) {
@@ -30,6 +81,14 @@ std::string_view toString(MoveStatus status) {
         case MoveStatus::AnotherPieceMoving:   return "AnotherPieceMoving";
     }
     return "Unknown";
+}
+
+std::ostream& operator<<(std::ostream& os, Color color) {
+    return os << toString(color);
+}
+
+std::ostream& operator<<(std::ostream& os, PieceType type) {
+    return os << toString(type);
 }
 
 std::ostream& operator<<(std::ostream& os, State state) {

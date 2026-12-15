@@ -1,15 +1,25 @@
 #pragma once
 
 #include <iosfwd>
+#include <optional>
 #include <string_view>
 
 namespace kfchess {
 
-// "enum class" (scoped enum) instead of a plain enum: the values don't leak
-// into the surrounding namespace, and they don't silently convert to int.
-// You must write State::Idle, never just Idle.
+enum class Color {
+    White,
+    Black,
+};
 
-// What a piece is doing right now. Same values as the Java State enum.
+enum class PieceType {
+    King,
+    Queen,
+    Rook,
+    Bishop,
+    Knight,
+    Pawn,
+};
+
 enum class State {
     Captured,
     Idle,
@@ -19,7 +29,6 @@ enum class State {
     ShortRest,
 };
 
-// Why a move request was accepted or refused. Same values as the Java MoveStatus enum.
 enum class MoveStatus {
     Success,
     OutOfBounds,
@@ -41,10 +50,24 @@ struct MoveResult {
     friend constexpr bool operator==(const MoveResult&, const MoveResult&) = default;
 };
 
+constexpr Color opposite(Color color) {
+    return color == Color::White ? Color::Black : Color::White;
+}
+
+// Board-file letters: 'w'/'b' and 'K','Q','R','B','N','P'. Parsing ignores case.
+char toChar(Color color);
+char toChar(PieceType type);
+std::optional<Color> colorFromChar(char c);
+std::optional<PieceType> pieceTypeFromChar(char c);
+
 // Readable names, used in logs and in test failure messages.
+std::string_view toString(Color color);
+std::string_view toString(PieceType type);
 std::string_view toString(State state);
 std::string_view toString(MoveStatus status);
 
+std::ostream& operator<<(std::ostream& os, Color color);
+std::ostream& operator<<(std::ostream& os, PieceType type);
 std::ostream& operator<<(std::ostream& os, State state);
 std::ostream& operator<<(std::ostream& os, MoveStatus status);
 

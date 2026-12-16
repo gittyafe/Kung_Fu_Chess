@@ -29,7 +29,9 @@ void RealTimeArbiter::startMotion(Piece& piece, Position destination, int distan
     piece.setState(State::Moving);
     motions_.push_back({.pieceId = piece.id(),
                         .destination = destination,
-                        .timeLeftMs = distanceCells * kMsPerCell});
+                        .timeLeftMs = distanceCells * kMsPerCell,
+                        .isJump = false,
+                        .durationMs = distanceCells * kMsPerCell});
 }
 
 void RealTimeArbiter::startJump(Piece& piece) {
@@ -37,19 +39,28 @@ void RealTimeArbiter::startJump(Piece& piece) {
     jumps_.push_back({.pieceId = piece.id(),
                       .destination = piece.square(),  // a jump lands where it started
                       .timeLeftMs = kJumpMs,
-                      .isJump = true});
+                      .isJump = true,
+                      .durationMs = kJumpMs});
 }
 
 void RealTimeArbiter::startShortRest(Piece& piece) {
     piece.setState(State::ShortRest);
     rests_.push_back(
-        {.pieceId = piece.id(), .destination = std::nullopt, .timeLeftMs = kShortRestMs});
+        {.pieceId = piece.id(),
+         .destination = std::nullopt,
+         .timeLeftMs = kShortRestMs,
+         .isJump = false,
+         .durationMs = kShortRestMs});
 }
 
 void RealTimeArbiter::startLongRest(Piece& piece) {
     piece.setState(State::LongRest);
     rests_.push_back(
-        {.pieceId = piece.id(), .destination = std::nullopt, .timeLeftMs = kLongRestMs});
+        {.pieceId = piece.id(),
+         .destination = std::nullopt,
+         .timeLeftMs = kLongRestMs,
+         .isJump = false,
+         .durationMs = kLongRestMs});
 }
 
 const MovingPiece* RealTimeArbiter::activeMotionOf(int pieceId) const {
@@ -57,6 +68,13 @@ const MovingPiece* RealTimeArbiter::activeMotionOf(int pieceId) const {
         return motion;
     }
     return findByPiece(jumps_, pieceId);
+}
+
+const MovingPiece* RealTimeArbiter::timerOf(int pieceId) const {
+    if (const MovingPiece* motion = activeMotionOf(pieceId)) {
+        return motion;
+    }
+    return findByPiece(rests_, pieceId);
 }
 
 std::vector<MovingPiece> RealTimeArbiter::advance(int deltaMs) {

@@ -127,3 +127,15 @@ TEST_F(RealTimeArbiterTest, OnlyExpiredTimersAreRemoved) {
     EXPECT_NE(arbiter.activeMotionOf(slow.id()), nullptr);
     EXPECT_EQ(arbiter.activeMotionOf(piece.id()), nullptr);
 }
+
+TEST_F(RealTimeArbiterTest, TimerOfFindsRestsToo) {
+    arbiter.startLongRest(piece);
+
+    EXPECT_EQ(arbiter.activeMotionOf(piece.id()), nullptr);
+    const MovingPiece* rest = arbiter.timerOf(piece.id());
+    ASSERT_NE(rest, nullptr);
+    EXPECT_EQ(rest->durationMs, kLongRestMs);
+
+    arbiter.advance(kLongRestMs / 2);
+    EXPECT_FLOAT_EQ(arbiter.timerOf(piece.id())->progress(), 0.5f);
+}

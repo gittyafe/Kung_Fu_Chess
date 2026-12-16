@@ -31,6 +31,9 @@ public:
     // The move or jump the piece is doing right now, or nullptr (rests don't count).
     const MovingPiece* activeMotionOf(int pieceId) const;
 
+    // Any timer of the piece: move, jump or rest. nullptr when it is idle.
+    const MovingPiece* timerOf(int pieceId) const;
+
     // Advances all timers. Returns the timers that ran out: moves first,
     // then jumps, then rests (the same order as the Java version).
     std::vector<MovingPiece> advance(int deltaMs);

@@ -31,6 +31,7 @@ struct PieceSnapshot {
     Position square;
     Position target;  // where it is heading; equals square when it isn't moving
     State state = State::Idle;
+    float progress = 0.0f;  // how far into its move, jump or rest (0..1); 0 when idle
 };
 
 struct GameSnapshot {

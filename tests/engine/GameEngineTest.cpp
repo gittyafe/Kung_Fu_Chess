@@ -320,3 +320,20 @@ TEST_F(GameEngineTest, SnapshotLeavesOutCapturedPieces) {
     ASSERT_EQ(snap.pieces.size(), 1u);
     EXPECT_EQ(snap.pieces[0].type, PieceType::Rook);
 }
+
+TEST_F(GameEngineTest, SnapshotReportsProgressOfMovesAndRests) {
+    add(Color::White, PieceType::Rook, sq(7, 0));
+    GameEngine engine = start();
+    ASSERT_TRUE(engine.requestMove(sq(7, 0), sq(3, 0)).isValid());
+
+    EXPECT_FLOAT_EQ(engine.snapshot().pieces[0].progress, 0.0f);
+    engine.advance(1000);
+    EXPECT_FLOAT_EQ(engine.snapshot().pieces[0].progress, 0.25f);
+
+    engine.advance(3000);  // lands; time left over in a call isn't carried into the rest
+    engine.advance(kLongRestMs / 4);
+    const PieceSnapshot rook = engine.snapshot().pieces[0];
+    EXPECT_EQ(rook.state, State::LongRest);
+    EXPECT_EQ(rook.target, sq(3, 0));
+    EXPECT_FLOAT_EQ(rook.progress, 0.25f);
+}

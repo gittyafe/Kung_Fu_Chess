@@ -14,6 +14,11 @@ $deps = @(
         Url    = 'https://github.com/google/googletest/archive/refs/tags/v1.18.0.zip'
         Sha256 = '63B9C77751A5B8F492486005F67533FDC58682B67476FCB91650BE5958D5195A'
     }
+    @{
+        Name   = 'raylib'
+        Url    = 'https://github.com/raysan5/raylib/archive/refs/tags/6.2.zip'
+        Sha256 = '7A0BC2D6AD385F244FAC2947F9584520B654FB4FB7D6575856247F323CECB63A'
+    }
 )
 
 New-Item -ItemType Directory -Force $depsDir | Out-Null

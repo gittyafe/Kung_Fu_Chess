@@ -17,6 +17,12 @@ option(KFCHESS_BUILD_TESTS "Build the unit tests" ${KFCHESS_TESTS_DEFAULT})
 # (desktop, browser, server).
 add_subdirectory(core)
 
+# The game: raylib window on the desktop, canvas in the browser.
+option(KFCHESS_BUILD_GAME "Build the raylib game" ON)
+if(KFCHESS_BUILD_GAME)
+    add_subdirectory(game)
+endif()
+
 # Plays text scripts from the terminal.
 if(NOT EMSCRIPTEN)
     add_subdirectory(cli)

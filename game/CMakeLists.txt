@@ -1,0 +1,57 @@
+include(FetchContent)
+
+# raylib from .deps/ when tools/fetch-deps.ps1 put it there, else downloaded.
+if(EXISTS "${PROJECT_SOURCE_DIR}/.deps/raylib/CMakeLists.txt")
+    set(FETCHCONTENT_SOURCE_DIR_RAYLIB "${PROJECT_SOURCE_DIR}/.deps/raylib")
+endif()
+
+if(EMSCRIPTEN)
+    set(PLATFORM Web CACHE STRING "" FORCE)
+endif()
+set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(BUILD_GAMES OFF CACHE BOOL "" FORCE)
+
+FetchContent_Declare(
+    raylib
+    URL https://github.com/raysan5/raylib/archive/refs/tags/6.2.zip
+    URL_HASH SHA256=7A0BC2D6AD385F244FAC2947F9584520B654FB4FB7D6575856247F323CECB63A
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+)
+FetchContent_MakeAvailable(raylib)
+
+add_executable(kfchess_game
+    src/BoardLayout.cpp
+    src/Game.cpp
+    src/SpriteLibrary.cpp
+    src/main.cpp
+)
+set_target_properties(kfchess_game PROPERTIES OUTPUT_NAME KFChess)
+target_link_libraries(kfchess_game PRIVATE kfchess_core raylib)
+
+if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(kfchess_game PRIVATE -Wall -Wextra -Wpedantic -Wconversion)
+endif()
+
+set(ASSETS_DIR "${PROJECT_SOURCE_DIR}/assets")
+
+if(EMSCRIPTEN)
+    # Produces KFChess.html + .js + .wasm + .data (the packed assets).
+    set_target_properties(kfchess_game PROPERTIES SUFFIX ".html")
+    target_link_options(kfchess_game PRIVATE
+        -sUSE_GLFW=3
+        -sALLOW_MEMORY_GROWTH=1
+        "--preload-file=${ASSETS_DIR}@/assets"
+        "--shell-file=${CMAKE_CURRENT_SOURCE_DIR}/shell.html"
+    )
+    set_property(TARGET kfchess_game APPEND PROPERTY LINK_DEPENDS
+        "${ASSETS_DIR}/board.csv" "${CMAKE_CURRENT_SOURCE_DIR}/shell.html")
+else()
+    # The exe looks for assets/ next to itself.
+    add_custom_command(TARGET kfchess_game POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${ASSETS_DIR}" "$<TARGET_FILE_DIR:kfchess_game>/assets"
+    )
+    if(WIN32)
+        # A window app: no console behind the game window.
+        target_link_options(kfchess_game PRIVATE -mwindows)
+    endif()
+endif()

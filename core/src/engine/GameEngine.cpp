@@ -168,15 +168,20 @@ GameSnapshot GameEngine::snapshot() const {
             continue;
         }
         Position target = *piece.square();
-        if (const MovingPiece* motion = arbiter_.activeMotionOf(piece.id())) {
-            target = *motion->destination;
+        float progress = 0.0f;
+        if (const MovingPiece* timer = arbiter_.timerOf(piece.id())) {
+            progress = timer->progress();
+            if (timer->destination) {
+                target = *timer->destination;
+            }
         }
         result.pieces.push_back({.id = piece.id(),
                                  .type = piece.type(),
                                  .color = piece.color(),
                                  .square = *piece.square(),
                                  .target = target,
-                                 .state = piece.state()});
+                                 .state = piece.state(),
+                                 .progress = progress});
     }
     return result;
 }

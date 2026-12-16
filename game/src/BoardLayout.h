@@ -11,13 +11,14 @@ namespace kfgame {
 // Where the board sits in the window, and conversions between squares
 // and pixels. Recomputed every frame, so resizing the window just works.
 struct BoardLayout {
-    float x = 0;      // top-left corner of square a1 (row 0, column 0)
+    float x = 0;      // top-left corner of the board
     float y = 0;
     float cell = 0;   // side of one square
     int columns = 8;
     int rows = 8;
+    bool flipped = false;  // turned around for Black, so each player has their pieces at the bottom
 
-    static BoardLayout fit(int windowWidth, int windowHeight, int columns, int rows);
+    static BoardLayout fit(int windowWidth, int windowHeight, int columns, int rows, bool flipped = false);
 
     float size() const { return cell * static_cast<float>(columns); }
     Rectangle squareRect(kfchess::Position square) const;

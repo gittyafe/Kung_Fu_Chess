@@ -55,10 +55,18 @@ jobs:
       - name: Build
         run: cmake --build build-web --target web_dist
 
+      # The Worker and Durable Object, against the room engine just built.
+      - name: Type-check the Worker
+        working-directory: worker
+        run: npm ci && npm run check
+
+      # The site and the room engine; the artifact keeps their paths under worker/.
       - uses: actions/upload-artifact@v7
         with:
           name: web
-          path: worker/public
+          path: |
+            worker/public
+            worker/src/wasm
           if-no-files-found: error
 
   deploy:
@@ -74,7 +82,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: web
-          path: worker/public
+          path: worker
 
       - name: Skip (no Cloudflare secrets yet)
         if: env.HAS_TOKEN != 'true'

@@ -14,7 +14,7 @@ constexpr float kMinBoard = 200.0f;
 
 }  // namespace
 
-BoardLayout BoardLayout::fit(int windowWidth, int windowHeight, int columns, int rows) {
+BoardLayout BoardLayout::fit(int windowWidth, int windowHeight, int columns, int rows, bool flipped) {
     const auto width = static_cast<float>(windowWidth);
     const auto height = static_cast<float>(windowHeight);
     const float board = std::max(kMinBoard, std::min(width * kBoardToWindowWidth, height - kVerticalChrome));
@@ -25,7 +25,8 @@ BoardLayout BoardLayout::fit(int windowWidth, int windowHeight, int columns, int
                        .y = std::floor((height - boardHeight) / 2),
                        .cell = cell,
                        .columns = columns,
-                       .rows = rows};
+                       .rows = rows,
+                       .flipped = flipped};
 }
 
 Rectangle BoardLayout::squareRect(kfchess::Position square) const {
@@ -34,6 +35,10 @@ Rectangle BoardLayout::squareRect(kfchess::Position square) const {
 }
 
 Vector2 BoardLayout::cornerAt(float row, float column) const {
+    if (flipped) {
+        row = static_cast<float>(rows - 1) - row;
+        column = static_cast<float>(columns - 1) - column;
+    }
     return Vector2{x + column * cell, y + row * cell};
 }
 
@@ -42,6 +47,9 @@ std::optional<kfchess::Position> BoardLayout::squareAt(Vector2 point) const {
     const auto row = static_cast<int>(std::floor((point.y - y) / cell));
     if (column < 0 || column >= columns || row < 0 || row >= rows) {
         return std::nullopt;
+    }
+    if (flipped) {
+        return kfchess::Position{rows - 1 - row, columns - 1 - column};
     }
     return kfchess::Position{row, column};
 }

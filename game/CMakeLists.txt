@@ -22,9 +22,13 @@ FetchContent_MakeAvailable(raylib)
 add_executable(kfchess_game
     src/BoardLayout.cpp
     src/Game.cpp
+    src/LocalMatch.cpp
+    src/OnlineMatch.cpp
     src/PlayerPanel.cpp
     src/Sounds.cpp
     src/SpriteLibrary.cpp
+    src/WebSocketClient.cpp
+    src/Web.cpp
     src/main.cpp
 )
 set_target_properties(kfchess_game PROPERTIES OUTPUT_NAME KFChess)
@@ -44,6 +48,8 @@ if(EMSCRIPTEN)
         -sALLOW_MEMORY_GROWTH=1
         "--preload-file=${ASSETS_DIR}@/assets"
         "--shell-file=${CMAKE_CURRENT_SOURCE_DIR}/shell.html"
+        -lwebsocket.js
+        "-sEXPORTED_RUNTIME_METHODS=stringToNewUTF8,UTF8ToString"
     )
     set_property(TARGET kfchess_game APPEND PROPERTY LINK_DEPENDS
         "${ASSETS_DIR}/board.csv" "${CMAKE_CURRENT_SOURCE_DIR}/shell.html")
@@ -60,8 +66,15 @@ if(EMSCRIPTEN)
             "$<TARGET_FILE_DIR:kfchess_game>/KFChess.wasm"
             "$<TARGET_FILE_DIR:kfchess_game>/KFChess.data"
             "${WEB_DIST_DIR}"
-        DEPENDS kfchess_game
-        COMMENT "Copying the web build to worker/public"
+        # The room engine for the Durable Object, in worker/src/wasm.
+        COMMAND ${CMAKE_COMMAND} -E rm -rf "${PROJECT_SOURCE_DIR}/worker/src/wasm"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${PROJECT_SOURCE_DIR}/worker/src/wasm"
+        COMMAND ${CMAKE_COMMAND} -E copy
+            "$<TARGET_FILE_DIR:kfchess_server>/kfchess_server.mjs"
+            "$<TARGET_FILE_DIR:kfchess_server>/kfchess_server.wasm"
+            "${PROJECT_SOURCE_DIR}/worker/src/wasm"
+        DEPENDS kfchess_game kfchess_server
+        COMMENT "Copying the web build to worker/public and the server engine to worker/src/wasm"
     )
 else()
     # The exe looks for assets/ next to itself.

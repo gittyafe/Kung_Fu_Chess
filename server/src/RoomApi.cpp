@@ -6,6 +6,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <variant>
 
 using kfchess::Color;
 using kfchess::net::OnlineRoom;
@@ -14,6 +15,7 @@ namespace {
 
 std::unordered_map<int, std::unique_ptr<OnlineRoom>> rooms;
 int nextHandle = 1;
+std::string lastJoinError;
 
 OnlineRoom* find(int handle) {
     const auto it = rooms.find(handle);
@@ -35,14 +37,19 @@ int kf_room_new() {
 
 void kf_room_free(int handle) { rooms.erase(handle); }
 
-// 0 or 1, or -1 when the room is full.
-int kf_room_join(int handle) {
+// The seat, 0 or 1. On failure -1, and kf_join_error() is the message for the newcomer.
+int kf_room_join(int handle, int create) {
     OnlineRoom* room = find(handle);
     if (room == nullptr) return -1;
-    const auto seat = room->join();
-    if (!seat) return -1;
-    return *seat == Color::White ? 0 : 1;
+    const auto result = room->join(create != 0 ? OnlineRoom::Intent::Create : OnlineRoom::Intent::Join);
+    if (const auto* error = std::get_if<OnlineRoom::JoinError>(&result)) {
+        lastJoinError = kfchess::net::encode(OnlineRoom::errorMessage(*error));
+        return -1;
+    }
+    return std::get<Color>(result) == Color::White ? 0 : 1;
 }
+
+const char* kf_join_error() { return lastJoinError.c_str(); }
 
 void kf_room_leave(int handle, int seat) {
     if (OnlineRoom* room = find(handle)) room->leave(seatColor(seat));

@@ -55,10 +55,12 @@ struct Rejected {
     std::string reason;  // why a move or jump was refused, e.g. "InvalidMove"
 };
 struct RoomFull {};
+struct RoomTaken {};   // creating a room whose code is already in use
+struct NoSuchRoom {};  // joining a room nobody created (or that ended)
 
 using ServerMessage = std::variant<Welcome, Waiting, Start, StateUpdate, MoveEvent, CaptureEvent,
                                    GameOver, OpponentLeft, OpponentBack, RematchOffer, Rejected,
-                                   RoomFull>;
+                                   RoomFull, RoomTaken, NoSuchRoom>;
 
 std::string encode(const ClientMessage& message);
 std::string encode(const ServerMessage& message);

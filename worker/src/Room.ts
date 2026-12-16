@@ -32,10 +32,13 @@ export class Room extends DurableObject<Env> {
     const { 0: client, 1: server } = new WebSocketPair();
     server.accept();
     this.catchUp();
-    const seat = this.engine.join(this.handle);
+    // /ws/K7QF?create opens a new room; without it, only an existing one can be joined.
+    const create = new URL(request.url).searchParams.has("create");
+    const seat = this.engine.join(this.handle, create);
     if (seat < 0) {
-      server.send(JSON.stringify({ type: "room_full" }));
-      server.close(4000, "Room full");
+      server.send(this.engine.joinError());
+      server.close(4000, "Not joined");
+      this.dropIfEmpty();
       return new Response(null, { status: 101, webSocket: client });
     }
 
@@ -57,14 +60,16 @@ export class Room extends DurableObject<Env> {
     this.sockets[seat] = null;
     this.catchUp();
     this.engine!.leave(this.handle, seat);
-    if (this.sockets.every((s) => s === null)) {
-      // Nobody left to play: drop the game.
-      this.cancelTimer();
-      this.engine!.freeRoom(this.handle);
-      this.handle = 0;
-      return;
-    }
-    this.flush();
+    if (!this.dropIfEmpty()) this.flush();
+  }
+
+  // Nobody left to play: drop the game, so the code is free again.
+  private dropIfEmpty(): boolean {
+    if (this.sockets.some((s) => s !== null)) return false;
+    this.cancelTimer();
+    this.engine!.freeRoom(this.handle);
+    this.handle = 0;
+    return true;
   }
 
   private cancelTimer(): void {

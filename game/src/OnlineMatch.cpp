@@ -19,8 +19,8 @@ struct Overloaded : Ts... {
 
 }  // namespace
 
-OnlineMatch::OnlineMatch(std::string roomCode)
-    : roomCode_(std::move(roomCode)), socket_(web::socketUrl(roomCode_)) {}
+OnlineMatch::OnlineMatch(std::string roomCode, bool create)
+    : roomCode_(std::move(roomCode)), socket_(web::socketUrl(roomCode_, create)) {}
 
 void OnlineMatch::update(double frameMs) {
     nowMs_ += frameMs;
@@ -29,7 +29,8 @@ void OnlineMatch::update(double frameMs) {
             handle(*message);
         }
     }
-    if (socket_.status() == WebSocketClient::Status::Closed && status_ != Status::RoomFull) {
+    const bool refused = status_ == Status::RoomFull || status_ == Status::RoomTaken || status_ == Status::NoSuchRoom;
+    if (socket_.status() == WebSocketClient::Status::Closed && !refused) {
         status_ = Status::Disconnected;
     }
 }
@@ -71,6 +72,8 @@ void OnlineMatch::handle(const net::ServerMessage& message) {
                    [&](const net::RematchOffer&) { opponentWantsRematch_ = true; },
                    [&](const net::Rejected&) {},  // the board simply doesn't change
                    [&](const net::RoomFull&) { status_ = Status::RoomFull; },
+                   [&](const net::RoomTaken&) { status_ = Status::RoomTaken; },
+                   [&](const net::NoSuchRoom&) { status_ = Status::NoSuchRoom; },
                },
                message);
 }

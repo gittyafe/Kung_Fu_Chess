@@ -9,6 +9,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 namespace kfchess::net {
@@ -26,12 +27,18 @@ public:
         std::string json;
     };
 
+    // Creating needs an empty room; joining needs one that someone created.
+    enum class Intent { Create, Join };
+    enum class JoinError { Full, Taken, NoSuchRoom };
+
     OnlineRoom() = default;
     OnlineRoom(const OnlineRoom&) = delete;  // the engine's listeners point at this room
     OnlineRoom& operator=(const OnlineRoom&) = delete;
 
-    // Gives the newcomer a free seat; nullopt if the room is full.
-    std::optional<Color> join();
+    // Gives the newcomer a free seat, or says why not. The newcomer has no
+    // seat to send to on failure, so the caller tells them (errorMessage).
+    std::variant<Color, JoinError> join(Intent intent);
+    static ServerMessage errorMessage(JoinError error);
     void leave(Color seat);
     void receive(Color seat, std::string_view json);
     void advance(int ms);
@@ -54,6 +61,7 @@ private:
     Seat& seat(Color color) { return seats_[color == Color::White ? 0 : 1]; }
     const Seat& seat(Color color) const { return seats_[color == Color::White ? 0 : 1]; }
 
+    void reset();
     void startGame();
     void finish(std::optional<Color> winner, const std::string& reason);
     void handleCommand(Color seat, const ClientMessage& message);

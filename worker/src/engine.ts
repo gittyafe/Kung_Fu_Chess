@@ -5,7 +5,8 @@ import createModule from "./wasm/kfchess_server.mjs";
 export interface Engine {
   newRoom(): number;
   freeRoom(room: number): void;
-  join(room: number): number; // 0 white, 1 black, -1 full
+  join(room: number, create: boolean): number; // 0 white, 1 black, -1 refused (see joinError)
+  joinError(): string; // why the last join was refused, as a message for the browser
   leave(room: number, seat: number): void;
   receive(room: number, seat: number, json: string): void;
   advance(room: number, ms: number): void;
@@ -26,7 +27,8 @@ export function loadEngine(): Promise<Engine> {
   }).then((m) => ({
     newRoom: m.cwrap("kf_room_new", "number", []),
     freeRoom: m.cwrap("kf_room_free", null, ["number"]),
-    join: m.cwrap("kf_room_join", "number", ["number"]),
+    join: m.cwrap("kf_room_join", "number", ["number", "boolean"]),
+    joinError: m.cwrap("kf_join_error", "string", []),
     leave: m.cwrap("kf_room_leave", null, ["number", "number"]),
     receive: m.cwrap("kf_room_receive", null, ["number", "number", "string"]),
     advance: m.cwrap("kf_room_advance", null, ["number", "number"]),

@@ -43,9 +43,9 @@ EM_JS(char*, kf_room_link, (const char* code), {
     return stringToNewUTF8(location.origin + location.pathname + '?room=' + UTF8ToString(code));
 });
 
-EM_JS(char*, kf_socket_url, (const char* code), {
+EM_JS(char*, kf_socket_url, (const char* code, bool create), {
     const scheme = location.protocol === 'https:' ? 'wss://' : 'ws://';
-    return stringToNewUTF8(scheme + location.host + '/ws/' + UTF8ToString(code));
+    return stringToNewUTF8(scheme + location.host + '/ws/' + UTF8ToString(code) + (create ? '?create' : ""));
 });
 
 EM_JS(void, kf_copy_text, (const char* text), {
@@ -56,7 +56,7 @@ bool onlineAvailable() { return true; }
 std::string roomInAddress() { return take(kf_room_in_address()); }
 void showRoomInAddress(const std::string& code) { kf_show_room_in_address(code.c_str()); }
 std::string roomLink(const std::string& code) { return take(kf_room_link(code.c_str())); }
-std::string socketUrl(const std::string& code) { return take(kf_socket_url(code.c_str())); }
+std::string socketUrl(const std::string& code, bool create) { return take(kf_socket_url(code.c_str(), create)); }
 void copyText(const std::string& text) { kf_copy_text(text.c_str()); }
 
 #else
@@ -65,7 +65,7 @@ bool onlineAvailable() { return false; }
 std::string roomInAddress() { return ""; }
 void showRoomInAddress(const std::string&) {}
 std::string roomLink(const std::string& code) { return "?room=" + code; }
-std::string socketUrl(const std::string&) { return ""; }
+std::string socketUrl(const std::string&, bool) { return ""; }
 void copyText(const std::string&) {}
 
 #endif

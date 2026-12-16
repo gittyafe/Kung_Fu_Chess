@@ -94,7 +94,7 @@ std::pair<Rectangle, Rectangle> buttonRow(const Rectangle& card) {
 Game::Game(const std::string& assetsDir) : sprites_(assetsDir + "pieces"), sounds_(assetsDir + "sounds/") {
     // A shared link (?room=K7QF) goes straight to that room.
     if (const std::string code = web::roomInAddress(); code.size() == 4) {
-        startOnline(code);
+        startOnline(code, false);
     }
 }
 
@@ -106,9 +106,9 @@ void Game::startLocal() {
     screen_ = Screen::Match;
 }
 
-void Game::startOnline(const std::string& code) {
+void Game::startOnline(std::string code, bool create) {
     backToTitle();
-    auto online = std::make_unique<OnlineMatch>(code);
+    auto online = std::make_unique<OnlineMatch>(code, create);
     online_ = online.get();
     match_ = std::move(online);
     screen_ = Screen::Match;
@@ -158,11 +158,16 @@ void Game::frame() {
     } else if (online_ && (online_->status() == OnlineMatch::Status::Connecting ||
                            online_->status() == OnlineMatch::Status::Waiting)) {
         drawWaiting();
+    } else if (online_ && online_->status() == OnlineMatch::Status::RoomTaken) {
+        startOnline(web::newRoomCode(), true);  // the random code was in use: quietly pick another
     } else if (online_ && online_->status() == OnlineMatch::Status::RoomFull) {
         drawProblem(TextFormat("Room %s is full", online_->roomCode().c_str()),
-                    "Two players are already in it.", false);
+                    "Two players are already in it.", nullptr, false);
+    } else if (online_ && online_->status() == OnlineMatch::Status::NoSuchRoom) {
+        drawProblem(TextFormat("No room %s", online_->roomCode().c_str()),
+                    "The code is wrong, or that game has ended.", "Create it", true);
     } else if (online_ && online_->status() == OnlineMatch::Status::Disconnected) {
-        drawProblem("Connection lost", "Couldn't reach the game server.", true);
+        drawProblem("Connection lost", "Couldn't reach the game server.", "Try again", false);
     } else if (match_ && match_->outcome()) {
         drawGameOver(snapshot);
     } else if (match_) {
@@ -434,7 +439,7 @@ void Game::drawTitle() {
     }
     y += 56;
     if (button(Rectangle{centeredX(width), static_cast<float>(y), width, 44}, "Create an online room", online)) {
-        startOnline(web::newRoomCode());
+        startOnline(web::newRoomCode(), true);
         return;
     }
     y += 56;
@@ -474,7 +479,7 @@ void Game::drawJoinRoom() {
     const auto [join, back] = buttonRow(card);
     const bool ready = typedCode_.size() == 4;
     if (button(join, "Join", ready) || (ready && IsKeyPressed(KEY_ENTER))) {
-        startOnline(typedCode_);
+        startOnline(typedCode_, false);
     } else if (button(back, "Back") || IsKeyPressed(KEY_ESCAPE)) {
         screen_ = Screen::Title;
     }
@@ -555,16 +560,16 @@ void Game::drawGameOver(const GameSnapshot& snapshot) {
     }
 }
 
-void Game::drawProblem(const char* title, const char* detail, bool canRetry) {
+void Game::drawProblem(const char* title, const char* detail, const char* retryLabel, bool retryCreates) {
     const Rectangle card = drawCard(460, 220);
     const int top = static_cast<int>(card.y);
     drawCenteredText(title, top + 28, 36, kFrame);
     drawCenteredText(detail, top + 84, 20, kLabel);
 
     const auto [retry, menu] = buttonRow(card);
-    if (canRetry && button(retry, "Try again")) {
-        startOnline(online_->roomCode());
-    } else if (button(canRetry ? menu : Rectangle{centeredX(180), menu.y, 180, 44}, "Menu") ||
+    if (retryLabel != nullptr && button(retry, retryLabel)) {
+        startOnline(online_->roomCode(), retryCreates);
+    } else if (button(retryLabel != nullptr ? menu : Rectangle{centeredX(180), menu.y, 180, 44}, "Menu") ||
                IsKeyPressed(KEY_ESCAPE)) {
         backToTitle();
     }

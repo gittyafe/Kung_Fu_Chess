@@ -40,7 +40,8 @@ private:
     };
 
     void startLocal();
-    void startOnline(const std::string& code);
+    // By value: the code often comes from the match this call replaces.
+    void startOnline(std::string code, bool create);
     void backToTitle();
     void reactToMatch(const kfchess::GameSnapshot& snapshot);
 
@@ -56,7 +57,8 @@ private:
     void drawJoinRoom();
     void drawWaiting();
     void drawGameOver(const kfchess::GameSnapshot& snapshot);
-    void drawProblem(const char* title, const char* detail, bool canRetry);
+    // retryLabel: a second button that reconnects ("Try again", "Create it"); nullptr for none.
+    void drawProblem(const char* title, const char* detail, const char* retryLabel, bool retryCreates);
 
     SpriteLibrary sprites_;
     Sounds sounds_;

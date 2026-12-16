@@ -14,7 +14,7 @@ std::string roomInAddress();
 void showRoomInAddress(const std::string& code);
 
 std::string roomLink(const std::string& code);  // to send to the opponent
-std::string socketUrl(const std::string& code);
+std::string socketUrl(const std::string& code, bool create);
 void copyText(const std::string& text);
 
 // Room codes: 4 characters without look-alikes (no I, O, 0 or 1).

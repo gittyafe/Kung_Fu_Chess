@@ -155,6 +155,8 @@ json toJson(const ServerMessage& message) {
             [](const RematchOffer&) -> json { return {{"type", "rematch_offer"}}; },
             [](const Rejected& m) -> json { return {{"type", "rejected"}, {"reason", m.reason}}; },
             [](const RoomFull&) -> json { return {{"type", "room_full"}}; },
+            [](const RoomTaken&) -> json { return {{"type", "room_taken"}}; },
+            [](const NoSuchRoom&) -> json { return {{"type", "no_such_room"}}; },
         },
         message);
 }
@@ -244,6 +246,10 @@ std::optional<ServerMessage> parseServerMessage(std::string_view text) {
         if (const auto reason = getString(object, "reason")) return Rejected{*reason};
     } else if (*type == "room_full") {
         return RoomFull{};
+    } else if (*type == "room_taken") {
+        return RoomTaken{};
+    } else if (*type == "no_such_room") {
+        return NoSuchRoom{};
     }
     return std::nullopt;
 }

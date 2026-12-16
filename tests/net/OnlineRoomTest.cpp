@@ -18,7 +18,8 @@ std::vector<std::string> summary(const std::vector<OnlineRoom::Outgoing>& outbox
     for (const auto& message : outbox) {
         static constexpr const char* kNames[] = {"welcome",      "waiting", "start",         "state",
                                                  "move",         "capture", "game_over",     "opponent_left",
-                                                 "opponent_back", "rematch_offer", "rejected", "room_full"};
+                                                 "opponent_back", "rematch_offer", "rejected", "room_full",
+                                                 "room_taken",    "no_such_room"};
         static_assert(std::size(kNames) == std::variant_size_v<ServerMessage>);
         const auto parsed = parseServerMessage(message.json);
         const std::string type = parsed ? kNames[parsed->index()] : "unparsable";
@@ -34,9 +35,12 @@ class OnlineRoomTest : public ::testing::Test {
 protected:
     OnlineRoom room;
 
+    std::variant<Color, OnlineRoom::JoinError> create() { return room.join(OnlineRoom::Intent::Create); }
+    std::variant<Color, OnlineRoom::JoinError> join() { return room.join(OnlineRoom::Intent::Join); }
+
     void startGame() {
-        room.join();
-        room.join();
+        create();
+        join();
         room.takeOutbox();
     }
 
@@ -47,20 +51,20 @@ protected:
 }  // namespace
 
 TEST_F(OnlineRoomTest, FirstPlayerIsWhiteAndWaits) {
-    EXPECT_EQ(room.join(), Color::White);
+    EXPECT_EQ(create(), (std::variant<Color, OnlineRoom::JoinError>{Color::White}));
     EXPECT_EQ(summary(room.takeOutbox()), (Lines{"welcome->white", "waiting->white"}));
 }
 
 TEST_F(OnlineRoomTest, SecondPlayerIsBlackAndTheGameStarts) {
-    room.join();
+    create();
     room.takeOutbox();
-    EXPECT_EQ(room.join(), Color::Black);
+    EXPECT_EQ(join(), (std::variant<Color, OnlineRoom::JoinError>{Color::Black}));
     EXPECT_EQ(summary(room.takeOutbox()), (Lines{"welcome->black", "start->all", "state->all"}));
 }
 
 TEST_F(OnlineRoomTest, ThirdPlayerIsTurnedAway) {
     startGame();
-    EXPECT_EQ(room.join(), std::nullopt);
+    EXPECT_EQ(join(), (std::variant<Color, OnlineRoom::JoinError>{OnlineRoom::JoinError::Full}));
     EXPECT_TRUE(room.takeOutbox().empty());
 }
 
@@ -96,7 +100,7 @@ TEST_F(OnlineRoomTest, IllegalMovesAndGarbageAreRejected) {
 }
 
 TEST_F(OnlineRoomTest, NoMovesBeforeTheOpponentArrives) {
-    room.join();
+    create();
     room.takeOutbox();
     room.receive(Color::White, kWhitePawnMove);
     EXPECT_EQ(summary(room.takeOutbox()), (Lines{"rejected->white"}));
@@ -125,7 +129,7 @@ TEST_F(OnlineRoomTest, ComingBackInTimeResumesWithTheHistory) {
 
     room.advance(5000);
     room.takeOutbox();
-    EXPECT_EQ(room.join(), Color::White);
+    EXPECT_EQ(join(), (std::variant<Color, OnlineRoom::JoinError>{Color::White}));
     EXPECT_EQ(summary(room.takeOutbox()),
               (Lines{"welcome->white", "start->white", "move->white", "state->white", "opponent_back->black"}));
     EXPECT_EQ(room.msUntilNextEvent(), std::nullopt) << "the grace timer is gone";
@@ -135,7 +139,7 @@ TEST_F(OnlineRoomTest, RematchStartsWhenBothAsk) {
     startGame();
     room.leave(Color::Black);
     room.advance(OnlineRoom::kGraceMs);  // White wins
-    room.join();                         // Black comes back to the finished game
+    join();                              // Black comes back to the finished game
     EXPECT_EQ(summary(room.takeOutbox()).back(), "game_over->black");
 
     room.receive(Color::White, R"({"type":"rematch"})");
@@ -180,4 +184,39 @@ TEST_F(OnlineRoomTest, CapturingTheKingEndsTheGameForBoth) {
 
     room.receive(Color::Black, R"({"type":"move","from":"a2","to":"a3"})");
     EXPECT_EQ(summary(room.takeOutbox()), (Lines{"rejected->black"}));
+}
+
+// --- Creating and joining ---
+
+using Result = std::variant<Color, OnlineRoom::JoinError>;
+
+TEST_F(OnlineRoomTest, CreatingATakenCodeFails) {
+    create();
+    room.takeOutbox();
+    EXPECT_EQ(create(), Result{OnlineRoom::JoinError::Taken}) << "someone is already waiting there";
+    EXPECT_TRUE(room.takeOutbox().empty());
+    EXPECT_EQ(join(), Result{Color::Black}) << "joining it still works";
+}
+
+TEST_F(OnlineRoomTest, JoiningARoomNobodyCreatedFails) {
+    EXPECT_EQ(join(), Result{OnlineRoom::JoinError::NoSuchRoom});
+    EXPECT_TRUE(room.isEmpty());
+}
+
+TEST_F(OnlineRoomTest, ACodeIsFreeAgainOnceEveryoneLeft) {
+    startGame();
+    room.receive(Color::White, kWhitePawnMove);
+    room.leave(Color::White);
+    room.leave(Color::Black);
+    room.takeOutbox();
+
+    EXPECT_EQ(join(), Result{OnlineRoom::JoinError::NoSuchRoom}) << "the old game is gone";
+    EXPECT_EQ(create(), Result{Color::White});
+    EXPECT_EQ(summary(room.takeOutbox()), (Lines{"welcome->white", "waiting->white"})) << "a fresh room";
+}
+
+TEST_F(OnlineRoomTest, ErrorsHaveMessages) {
+    EXPECT_EQ(encode(OnlineRoom::errorMessage(OnlineRoom::JoinError::Full)), R"({"type":"room_full"})");
+    EXPECT_EQ(encode(OnlineRoom::errorMessage(OnlineRoom::JoinError::Taken)), R"({"type":"room_taken"})");
+    EXPECT_EQ(encode(OnlineRoom::errorMessage(OnlineRoom::JoinError::NoSuchRoom)), R"({"type":"no_such_room"})");
 }

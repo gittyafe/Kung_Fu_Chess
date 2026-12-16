@@ -14,9 +14,10 @@ namespace kfgame {
 // latest state and moves the timers on between updates so animation stays smooth.
 class OnlineMatch : public Match {
 public:
-    enum class Status { Connecting, Waiting, Playing, Over, RoomFull, Disconnected };
+    enum class Status { Connecting, Waiting, Playing, Over, RoomFull, RoomTaken, NoSuchRoom, Disconnected };
 
-    explicit OnlineMatch(std::string roomCode);
+    // create: open a new room with this code; otherwise join an existing one.
+    OnlineMatch(std::string roomCode, bool create);
 
     void update(double frameMs) override;
     kfchess::GameSnapshot snapshot() const override;

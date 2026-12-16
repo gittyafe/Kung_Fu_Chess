@@ -23,7 +23,16 @@ std::string signature(const GameSnapshot& snapshot) {
 
 }  // namespace
 
-std::optional<Color> OnlineRoom::join() {
+std::variant<Color, OnlineRoom::JoinError> OnlineRoom::join(Intent intent) {
+    if (intent == Intent::Create) {
+        if (!isEmpty()) {
+            return JoinError::Taken;
+        }
+        reset();
+    } else if (isEmpty()) {
+        return JoinError::NoSuchRoom;
+    }
+
     std::optional<Color> free;
     for (const Color color : {Color::White, Color::Black}) {
         if (!seat(color).connected) {
@@ -32,7 +41,7 @@ std::optional<Color> OnlineRoom::join() {
         }
     }
     if (!free) {
-        return std::nullopt;
+        return JoinError::Full;
     }
     const Color color = *free;
     seat(color).connected = true;
@@ -59,6 +68,15 @@ std::optional<Color> OnlineRoom::join() {
         send(color, *result_);
     }
     return color;
+}
+
+ServerMessage OnlineRoom::errorMessage(JoinError error) {
+    switch (error) {
+        case JoinError::Full:       return RoomFull{};
+        case JoinError::Taken:      return RoomTaken{};
+        case JoinError::NoSuchRoom: return NoSuchRoom{};
+    }
+    return RoomFull{};
 }
 
 void OnlineRoom::leave(Color color) {
@@ -161,6 +179,19 @@ std::optional<int> OnlineRoom::msUntilNextEvent() const {
 }
 
 std::vector<OnlineRoom::Outgoing> OnlineRoom::takeOutbox() { return std::exchange(outbox_, {}); }
+
+// Back to a new room, for a code reused after everyone left.
+void OnlineRoom::reset() {
+    phase_ = Phase::Waiting;
+    seats_ = {};
+    engine_.reset();
+    history_.clear();
+    result_.reset();
+    graceLeftMs_.reset();
+    absent_.reset();
+    lastState_.clear();
+    outbox_.clear();
+}
 
 void OnlineRoom::startGame() {
     engine_ = std::make_unique<GameEngine>(loadBoardCsv(kStandardBoardCsv));

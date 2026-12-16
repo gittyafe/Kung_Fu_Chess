@@ -45,6 +45,7 @@ private:
     void land(Piece& piece, Position destination);
     void capture(Piece& victim, Color capturedBy);
     void promoteIfNeeded(Piece& piece);
+    bool hasPieceInTheAir(Color color) const;
 
     Board board_;
     RealTimeArbiter arbiter_;

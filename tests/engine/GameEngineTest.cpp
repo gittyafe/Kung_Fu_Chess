@@ -220,18 +220,29 @@ TEST_F(GameEngineTest, JumpThenShortRestThenIdle) {
 }
 
 // Java allowed one jump on the whole board at a time ("Only one jump may be
-// active at a time"). Dropped: it let one player block the other's dodge.
-// As in the original Kung Fu Chess, only each piece's own state limits it.
-TEST_F(GameEngineTest, SeveralPiecesOfBothPlayersCanJumpAtOnce) {
+// active at a time"), which let one player block the other's dodge.
+// Now the limit is one piece in the air per player.
+TEST_F(GameEngineTest, EachPlayerMayHaveOnePieceInTheAir) {
     add(Color::Black, PieceType::Knight, sq(2, 2));
     add(Color::Black, PieceType::Queen, sq(2, 3));
     add(Color::White, PieceType::Knight, sq(5, 5));
     GameEngine engine = start();
+    ASSERT_EQ(engine.requestJump(sq(2, 2)), MoveStatus::Success);
 
-    EXPECT_EQ(engine.requestJump(sq(2, 2)), MoveStatus::Success);
+    EXPECT_EQ(engine.requestJump(sq(2, 3)), MoveStatus::AnotherPieceJumping);
+    EXPECT_EQ(at(engine, sq(2, 3)).state(), State::Idle);
+    EXPECT_EQ(engine.requestJump(sq(5, 5)), MoveStatus::Success);  // the opponent still can
+}
+
+TEST_F(GameEngineTest, PlayerMayJumpAgainOnceTheJumpEnds) {
+    add(Color::Black, PieceType::Knight, sq(2, 2));
+    add(Color::Black, PieceType::Queen, sq(2, 3));
+    GameEngine engine = start();
+    ASSERT_EQ(engine.requestJump(sq(2, 2)), MoveStatus::Success);
+
+    engine.advance(kJumpMs);  // the knight lands and rests
+
     EXPECT_EQ(engine.requestJump(sq(2, 3)), MoveStatus::Success);
-    EXPECT_EQ(engine.requestJump(sq(5, 5)), MoveStatus::Success);
-    EXPECT_EQ(at(engine, sq(5, 5)).state(), State::Jumping);
 }
 
 TEST_F(GameEngineTest, JumpingPieceCannotJumpAgain) {

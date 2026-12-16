@@ -36,6 +36,7 @@ enum class MoveStatus {
     InvalidMove,
     PieceAlreadyInMotion,
     GameOver,
+    AnotherPieceJumping,  // each player may have one piece in the air
 };
 
 // The answer to a move request. In Java this was MoveRequest(reason, isValid),

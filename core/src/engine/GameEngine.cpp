@@ -63,6 +63,9 @@ MoveStatus GameEngine::requestJump(Position square) {
     if (piece->state() != State::Idle) {
         return MoveStatus::PieceAlreadyInMotion;
     }
+    if (hasPieceInTheAir(piece->color())) {
+        return MoveStatus::AnotherPieceJumping;
+    }
     arbiter_.startJump(*piece);
     return MoveStatus::Success;
 }
@@ -150,6 +153,12 @@ void GameEngine::promoteIfNeeded(Piece& piece) {
     if (piece.square()->row == lastRow) {
         piece.promote(PieceType::Queen);
     }
+}
+
+bool GameEngine::hasPieceInTheAir(Color color) const {
+    return std::ranges::any_of(board_.pieces(), [color](const Piece& p) {
+        return p.color() == color && p.state() == State::Jumping;
+    });
 }
 
 GameSnapshot GameEngine::snapshot() const {

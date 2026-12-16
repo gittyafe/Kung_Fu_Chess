@@ -6,6 +6,11 @@ add_library(kfchess_core
     src/rules/MoveGeometry.cpp
     src/realtime/RealTimeArbiter.cpp
     src/engine/GameEngine.cpp
+    src/engine/LocalController.cpp
+    src/io/BoardLoader.cpp
+    src/io/BoardParser.cpp
+    src/io/BoardPrinter.cpp
+    src/io/ScriptRunner.cpp
 )
 
 target_include_directories(kfchess_core PUBLIC include)

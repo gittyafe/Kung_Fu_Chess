@@ -36,7 +36,6 @@ enum class MoveStatus {
     InvalidMove,
     PieceAlreadyInMotion,
     GameOver,
-    AnotherPieceMoving,
 };
 
 // The answer to a move request. In Java this was MoveRequest(reason, isValid),

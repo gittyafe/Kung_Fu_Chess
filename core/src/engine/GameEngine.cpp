@@ -60,9 +60,6 @@ MoveStatus GameEngine::requestJump(Position square) {
     if (piece == nullptr) {
         return MoveStatus::InvalidMove;
     }
-    if (arbiter_.hasActiveJump()) {  // one jump on the whole board at a time
-        return MoveStatus::AnotherPieceMoving;
-    }
     if (piece->state() != State::Idle) {
         return MoveStatus::PieceAlreadyInMotion;
     }

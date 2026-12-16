@@ -43,9 +43,10 @@ KF_Chess_Cpp/
 │   │   ├── model/     ← Position, Types, Piece, MovingPiece, Board
 │   │   ├── rules/     ← MoveGeometry, MotionValidity
 │   │   ├── realtime/  ← RealTimeArbiter
-│   │   ├── engine/    ← GameEngine, GameEvents
+│   │   ├── engine/    ← GameEngine, GameEvents, LocalController
 │   │   └── io/        ← BoardParser, BoardPrinter, BoardLoader, ScriptRunner
 │   └── src/           ← אותה חלוקה, קבצי .cpp
+├── cli/               ← kfchess_cli: מריץ תסריט טקסט בטרמינל
 ├── game/              ← המשחק עם raylib: ציור, אנימציות, קלט, מסכים
 ├── server-wasm/       ← חשיפת המנוע לשרת (WebAssembly)
 ├── tests/             ← GoogleTest, באותה חלוקה כמו core
@@ -85,7 +86,7 @@ KF_Chess_Cpp/
 | 4 | `MoveGeometry`, `MotionValidity` | `MoveGeometryTest`, `MotionValidityTest` | ✅ |
 | 5 | `RealTimeArbiter` | `RealTimeArbiterTest` | ✅ |
 | 6 | `GameEngine` (+ `GameEvents`: MoveRecord, CaptureRecord, snapshots) | `GameEngineTest` | ✅ |
-| 7 | `BoardParser`, `BoardPrinter`, `BoardLoader`, `ScriptRunner` | `BoardParserTest`, `BoardPrinterTest`, `ScriptRunnerTest` | |
+| 7 | `BoardParser`, `BoardPrinter`, `BoardLoader`, `ScriptRunner` (+ `LocalController`, `kfchess_cli`) | `BoardParserTest`, `BoardPrinterTest`, `BoardLoaderTest`, `ScriptRunnerTest`, `LocalControllerTest` | ✅ |
 
 `Role` (לבן, שחור או צופה) שייך לחיבור השחקנים ולא למנוע, ולכן עבר לשלב 4.
 
@@ -106,8 +107,8 @@ KF_Chess_Cpp/
 
 **משימות:**
 - [x] שלד CMake: ספרייה `kfchess_core` ו-GoogleTest דרך `FetchContent`
-- [ ] מחלקות 1–7 עם הבדיקות שלהן
-- [ ] כלי CLI שמריץ סקריפט משחק על `board.csv`
+- [x] מחלקות 1–7 עם הבדיקות שלהן
+- [x] כלי CLI (`kfchess_cli`) שמריץ סקריפט משחק
 
 ✅ **סיום:** `ctest` עובר כולו, ו-ScriptRunner מריץ משחק בטרמינל.
 

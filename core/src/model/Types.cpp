@@ -78,7 +78,6 @@ std::string_view toString(MoveStatus status) {
         case MoveStatus::InvalidMove:          return "InvalidMove";
         case MoveStatus::PieceAlreadyInMotion: return "PieceAlreadyInMotion";
         case MoveStatus::GameOver:             return "GameOver";
-        case MoveStatus::AnotherPieceMoving:   return "AnotherPieceMoving";
     }
     return "Unknown";
 }

@@ -13,9 +13,14 @@ else()
 endif()
 option(KFCHESS_BUILD_TESTS "Build the unit tests" ${KFCHESS_TESTS_DEFAULT})
 
-# The game engine: no graphics, no I/O, so it can run anywhere
+# The game engine: no graphics, so it can run anywhere
 # (desktop, browser, server).
 add_subdirectory(core)
+
+# Plays text scripts from the terminal.
+if(NOT EMSCRIPTEN)
+    add_subdirectory(cli)
+endif()
 
 if(KFCHESS_BUILD_TESTS)
     enable_testing()

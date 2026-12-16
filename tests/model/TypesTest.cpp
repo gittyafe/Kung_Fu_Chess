@@ -9,7 +9,7 @@ TEST(MoveResultTest, OnlySuccessIsValid) {
 
     for (MoveStatus status : {MoveStatus::OutOfBounds, MoveStatus::SameColorOccupied,
                               MoveStatus::InvalidMove, MoveStatus::PieceAlreadyInMotion,
-                              MoveStatus::GameOver, MoveStatus::AnotherPieceMoving}) {
+                              MoveStatus::GameOver}) {
         EXPECT_FALSE(MoveResult{status}.isValid()) << "status: " << status;
     }
 }

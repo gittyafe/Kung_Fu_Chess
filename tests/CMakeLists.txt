@@ -28,8 +28,16 @@ add_executable(kfchess_tests
     rules/MoveGeometryTest.cpp
     realtime/RealTimeArbiterTest.cpp
     engine/GameEngineTest.cpp
+    engine/LocalControllerTest.cpp
+    io/BoardLoaderTest.cpp
+    io/BoardParserTest.cpp
+    io/BoardPrinterTest.cpp
+    io/ScriptRunnerTest.cpp
 )
 target_link_libraries(kfchess_tests PRIVATE kfchess_core GTest::gtest_main)
 
 include(GoogleTest)
 gtest_discover_tests(kfchess_tests)
+
+# Lets tests read the real game files, e.g. assets/board.csv.
+target_compile_definitions(kfchess_tests PRIVATE KFCHESS_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets")

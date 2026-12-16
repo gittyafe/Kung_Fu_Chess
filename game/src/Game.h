@@ -1,6 +1,7 @@
 #pragma once
 
 #include "BoardLayout.h"
+#include "DemoGame.h"
 #include "Match.h"
 #include "Sounds.h"
 #include "SpriteLibrary.h"
@@ -54,7 +55,7 @@ private:
     void drawPieces(const BoardLayout& layout, const kfchess::GameSnapshot& snapshot);
     void drawPanels(const BoardLayout& layout) const;
     void drawStatusLine(const BoardLayout& layout) const;
-    void drawTitle();
+    void drawMenu();  // the title screen, its backdrop and the demo board
     void drawJoinRoom();
     void drawWaiting();
     void drawGameOver(const kfchess::GameSnapshot& snapshot);
@@ -65,6 +66,7 @@ private:
     SpriteLibrary sprites_;
     Sounds sounds_;
     Screen screen_ = Screen::Title;
+    DemoGame demo_;
     std::unique_ptr<Match> match_;
     OnlineMatch* online_ = nullptr;  // match_, when it is online
     std::optional<kfchess::Position> selected_;

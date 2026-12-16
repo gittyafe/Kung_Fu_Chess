@@ -1,0 +1,37 @@
+// Loads the C++ room engine (server/src/RoomApi.cpp, compiled by Emscripten).
+import wasmModule from "./wasm/kfchess_server.wasm";
+import createModule from "./wasm/kfchess_server.mjs";
+
+export interface Engine {
+  newRoom(): number;
+  freeRoom(room: number): void;
+  join(room: number): number; // 0 white, 1 black, -1 full
+  leave(room: number, seat: number): void;
+  receive(room: number, seat: number, json: string): void;
+  advance(room: number, ms: number): void;
+  nextEventMs(room: number): number; // -1 when nothing is scheduled
+  takeOutbox(room: number): string;
+}
+
+let engine: Promise<Engine> | undefined;
+
+// One instance per isolate, shared by the rooms that run in it.
+export function loadEngine(): Promise<Engine> {
+  engine ??= createModule({
+    // Workers can't fetch or compile code at run time: hand over the module Wrangler bundled.
+    instantiateWasm(imports, done) {
+      void WebAssembly.instantiate(wasmModule, imports).then(done);
+      return {};
+    },
+  }).then((m) => ({
+    newRoom: m.cwrap("kf_room_new", "number", []),
+    freeRoom: m.cwrap("kf_room_free", null, ["number"]),
+    join: m.cwrap("kf_room_join", "number", ["number"]),
+    leave: m.cwrap("kf_room_leave", null, ["number", "number"]),
+    receive: m.cwrap("kf_room_receive", null, ["number", "number", "string"]),
+    advance: m.cwrap("kf_room_advance", null, ["number", "number"]),
+    nextEventMs: m.cwrap("kf_room_next_event_ms", "number", ["number"]),
+    takeOutbox: m.cwrap("kf_room_take_outbox", "string", ["number"]),
+  }) as Engine);
+  return engine;
+}

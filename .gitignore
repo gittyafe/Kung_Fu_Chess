@@ -21,3 +21,5 @@ Thumbs.db
 worker/node_modules/
 worker/.wrangler/
 worker/public/
+worker/src/wasm/
+worker/worker-configuration.d.ts

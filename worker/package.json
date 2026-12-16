@@ -4,9 +4,12 @@
   "description": "Cloudflare Worker that serves KF Chess",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "types": "wrangler types",
+    "check": "wrangler types && tsc"
   },
   "devDependencies": {
+    "typescript": "^7.0.2",
     "wrangler": "^4.174.0"
   }
 }

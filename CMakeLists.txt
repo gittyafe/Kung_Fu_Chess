@@ -23,6 +23,11 @@ if(KFCHESS_BUILD_GAME)
     add_subdirectory(game)
 endif()
 
+# The online room engine, as WebAssembly for the Cloudflare Durable Object.
+if(EMSCRIPTEN)
+    add_subdirectory(server)
+endif()
+
 # Plays text scripts from the terminal.
 if(NOT EMSCRIPTEN)
     add_subdirectory(cli)

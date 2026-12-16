@@ -1,0 +1,11 @@
+// Cloudflare Worker for KF Chess.
+// Phase 3: serves the static game files in ./public (made by the web_dist
+// build target). Phase 4 adds a Durable Object per online room.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "play",  // the game is at play.kf-chess.workers.dev
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public"
+  }
+}

@@ -47,6 +47,22 @@ if(EMSCRIPTEN)
     )
     set_property(TARGET kfchess_game APPEND PROPERTY LINK_DEPENDS
         "${ASSETS_DIR}/board.csv" "${CMAKE_CURRENT_SOURCE_DIR}/shell.html")
+
+    # cmake --build <dir> --target web_dist: the site Cloudflare serves,
+    # in worker/public, with the page renamed to index.html.
+    set(WEB_DIST_DIR "${PROJECT_SOURCE_DIR}/worker/public")
+    add_custom_target(web_dist
+        COMMAND ${CMAKE_COMMAND} -E rm -rf "${WEB_DIST_DIR}"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${WEB_DIST_DIR}"
+        COMMAND ${CMAKE_COMMAND} -E copy "$<TARGET_FILE_DIR:kfchess_game>/KFChess.html" "${WEB_DIST_DIR}/index.html"
+        COMMAND ${CMAKE_COMMAND} -E copy
+            "$<TARGET_FILE_DIR:kfchess_game>/KFChess.js"
+            "$<TARGET_FILE_DIR:kfchess_game>/KFChess.wasm"
+            "$<TARGET_FILE_DIR:kfchess_game>/KFChess.data"
+            "${WEB_DIST_DIR}"
+        DEPENDS kfchess_game
+        COMMENT "Copying the web build to worker/public"
+    )
 else()
     # The exe looks for assets/ next to itself.
     add_custom_command(TARGET kfchess_game POST_BUILD

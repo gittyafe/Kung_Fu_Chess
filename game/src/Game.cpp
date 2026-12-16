@@ -276,22 +276,29 @@ void Game::drawTitle() const {
     const int height = GetScreenHeight();
     DrawRectangle(0, 0, GetScreenWidth(), height, Fade(kBackground, 0.88f));
 
-    int y = height / 2 - 150;
-    drawCenteredText("KF Chess", y, 60, kFrame);
-    y += 76;
-    drawCenteredText("Real-time chess: no turns, every piece can move at any moment.", y, 20, kLabel);
-    y += 54;
-    drawCenteredText("Left click a piece, then a square: move", y, 20, kMoveText);
-    y += 30;
-    drawCenteredText("Right click a piece: jump (dodges an attack)", y, 20, kMoveText);
-    y += 30;
-    drawCenteredText("After moving or jumping, a piece rests before it can act again", y, 20, kMoveText);
-    y += 30;
-    drawCenteredText("Capture the enemy king to win.   M: mute", y, 20, kMoveText);
-    y += 56;
+    // Shrink everything when the window is narrower than the longest line.
+    const char* longest = "Real-time chess: no turns, every piece can move at any moment.";
+    const float fit = std::min(1.0f, static_cast<float>(GetScreenWidth() - 40) /
+                                         static_cast<float>(MeasureText(longest, 20)));
+    auto size = [fit](int base) { return std::max(10, static_cast<int>(static_cast<float>(base) * fit)); };
+    auto step = [fit](int base) { return static_cast<int>(static_cast<float>(base) * fit); };
+
+    int y = height / 2 - step(150);
+    drawCenteredText("KF Chess", y, size(60), kFrame);
+    y += step(76);
+    drawCenteredText(longest, y, size(20), kLabel);
+    y += step(54);
+    drawCenteredText("Left click a piece, then a square: move", y, size(20), kMoveText);
+    y += step(30);
+    drawCenteredText("Right click a piece: jump (dodges an attack)", y, size(20), kMoveText);
+    y += step(30);
+    drawCenteredText("After moving or jumping, a piece rests before it can act again", y, size(20), kMoveText);
+    y += step(30);
+    drawCenteredText("Capture the enemy king to win.   M: mute", y, size(20), kMoveText);
+    y += step(56);
     // A gentle pulse, so the screen doesn't look frozen.
     const auto pulse = static_cast<float>(0.6 + 0.4 * std::sin(GetTime() * 3.0));
-    drawCenteredText("Click to start", y, 30, Fade(kFrame, pulse));
+    drawCenteredText("Click to start", y, size(30), Fade(kFrame, pulse));
 }
 
 void Game::drawGameOver(const GameSnapshot& snapshot) const {

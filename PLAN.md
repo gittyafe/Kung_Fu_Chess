@@ -53,7 +53,7 @@ KF_Chess_Cpp/
 ├── tools/             ← fetch-deps.ps1, סקריפטי Python
 ├── .deps/             ← ספריות שהורדו מקומית (לא ב-git)
 ├── assets/            ← pieces/, sounds/, board.csv
-├── worker/            ← Cloudflare Worker + Durable Object (TypeScript, דבק דק)
+├── worker/            ← Cloudflare Worker: wrangler.jsonc, public/ (נבנה), ובשלב 4 Durable Object
 ├── .github/workflows/
 ├── PLAN.md
 └── README.md
@@ -134,11 +134,11 @@ KF_Chess_Cpp/
 
 ## שלב 3: CI ופרסום ב-Cloudflare (יום–יומיים) ⭐
 
-- [ ] **Worker בסיסי:** `wrangler.toml` שמגיש את קבצי המשחק כקבצים סטטיים
-- [ ] **GitHub Actions, משימה 1:** בנייה רגילה והרצת `ctest`
-- [ ] **GitHub Actions, משימה 2:** בנייה עם emsdk, ואם הבדיקות עברו, `wrangler deploy`
-- [ ] **סוד ב-GitHub:** `CLOUDFLARE_API_TOKEN`
-- [ ] **תג "tests passing" ב-README**
+- [x] **Worker בסיסי:** `worker/wrangler.jsonc` שמגיש את קבצי המשחק כקבצים סטטיים; היעד `web_dist` מכין אותם ב-`worker/public` (נבדק מקומית עם `wrangler dev`)
+- [x] **GitHub Actions, משימה 1:** בנייה רגילה והרצת `ctest` (`.github/workflows/ci.yml`)
+- [x] **GitHub Actions, משימה 2:** בנייה עם emsdk, ואם הבדיקות עברו, `wrangler deploy` (רק ב-push ל-`main`, ורק כשיש סודות)
+- [ ] **סודות ב-GitHub:** `CLOUDFLARE_API_TOKEN` ו-`CLOUDFLARE_ACCOUNT_ID` (צריך חשבון Cloudflare)
+- [x] **תג CI ב-README**
 
 ✅ **סיום:** קישור ציבורי עם משחק מקומי לשני שחקנים.
 

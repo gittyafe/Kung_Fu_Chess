@@ -16,3 +16,8 @@ out/
 # OS
 Thumbs.db
 .DS_Store
+
+# Cloudflare Worker: dependencies, local state, and the built site (from web_dist)
+worker/node_modules/
+worker/.wrangler/
+worker/public/

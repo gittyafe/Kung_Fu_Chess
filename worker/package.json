@@ -1,0 +1,12 @@
+{
+  "name": "kf-chess-worker",
+  "private": true,
+  "description": "Cloudflare Worker that serves KF Chess",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.174.0"
+  }
+}

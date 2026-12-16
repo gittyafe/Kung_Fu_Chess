@@ -1,8 +1,8 @@
 #pragma once
 
-#include "kfchess/Board.h"
-#include "kfchess/Piece.h"
-#include "kfchess/Position.h"
+#include "kfchess/model/Board.h"
+#include "kfchess/model/Piece.h"
+#include "kfchess/model/Position.h"
 
 namespace kfchess {
 

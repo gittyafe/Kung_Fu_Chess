@@ -1,4 +1,4 @@
-#include "kfchess/Position.h"
+#include "kfchess/model/Position.h"
 
 #include <ostream>
 

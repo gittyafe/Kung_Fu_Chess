@@ -1,4 +1,4 @@
-#include "kfchess/Types.h"
+#include "kfchess/model/Types.h"
 
 #include <cctype>
 #include <ostream>

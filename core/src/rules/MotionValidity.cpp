@@ -1,6 +1,6 @@
-#include "kfchess/MotionValidity.h"
+#include "kfchess/rules/MotionValidity.h"
 
-#include "kfchess/MoveGeometry.h"
+#include "kfchess/rules/MoveGeometry.h"
 
 #include <cstdlib>
 

@@ -1,11 +1,17 @@
 include(FetchContent)
 
 # GoogleTest is downloaded at configure time into build/_deps (not stored in git).
+# A copy downloaded by tools/fetch-deps.ps1 takes priority over downloading here.
+if(EXISTS "${PROJECT_SOURCE_DIR}/.deps/googletest/CMakeLists.txt")
+    set(FETCHCONTENT_SOURCE_DIR_GOOGLETEST "${PROJECT_SOURCE_DIR}/.deps/googletest")
+endif()
+
+# A release zip with a checked hash (faster than a git clone).
 FetchContent_Declare(
     googletest
-    GIT_REPOSITORY https://github.com/google/googletest.git
-    GIT_TAG        v1.18.0
-    GIT_SHALLOW    TRUE
+    URL      https://github.com/google/googletest/archive/refs/tags/v1.18.0.zip
+    URL_HASH SHA256=63B9C77751A5B8F492486005F67533FDC58682B67476FCB91650BE5958D5195A
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
 )
 # Keep GoogleTest from overriding our compiler settings on Windows.
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
@@ -13,13 +19,14 @@ set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
 add_executable(kfchess_tests
-    PositionTest.cpp
-    TypesTest.cpp
-    PieceTest.cpp
-    MovingPieceTest.cpp
-    BoardTest.cpp
-    MoveGeometryTest.cpp
-    MotionValidityTest.cpp
+    model/BoardTest.cpp
+    model/MovingPieceTest.cpp
+    model/PieceTest.cpp
+    model/PositionTest.cpp
+    model/TypesTest.cpp
+    rules/MotionValidityTest.cpp
+    rules/MoveGeometryTest.cpp
+    realtime/RealTimeArbiterTest.cpp
 )
 target_link_libraries(kfchess_tests PRIVATE kfchess_core GTest::gtest_main)
 

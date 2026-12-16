@@ -38,11 +38,19 @@ Cloudflare Worker ──► קבצי המשחק (index.html, .js, .wasm, assets)
 ```
 KF_Chess_Cpp/
 ├── CMakeLists.txt
-├── core/              ← מנוע המשחק: מודלים, חוקים, זמן אמת (בלי raylib)
+├── core/              ← מנוע המשחק (בלי raylib)
+│   ├── include/kfchess/
+│   │   ├── model/     ← Position, Types, Piece, MovingPiece, Board
+│   │   ├── rules/     ← MoveGeometry, MotionValidity
+│   │   ├── realtime/  ← RealTimeArbiter
+│   │   ├── engine/    ← GameEngine
+│   │   └── io/        ← BoardParser, BoardPrinter, BoardLoader, ScriptRunner
+│   └── src/           ← אותה חלוקה, קבצי .cpp
 ├── game/              ← המשחק עם raylib: ציור, אנימציות, קלט, מסכים
 ├── server-wasm/       ← חשיפת המנוע לשרת (WebAssembly)
-├── tests/             ← GoogleTest
-├── tools/             ← ScriptRunner לטרמינל, סקריפטי Python
+├── tests/             ← GoogleTest, באותה חלוקה כמו core
+├── tools/             ← fetch-deps.ps1, סקריפטי Python
+├── .deps/             ← ספריות שהורדו מקומית (לא ב-git)
 ├── assets/            ← pieces/, sounds/, board.csv
 ├── worker/            ← Cloudflare Worker + Durable Object (TypeScript, דבק דק)
 ├── .github/workflows/
@@ -75,7 +83,7 @@ KF_Chess_Cpp/
 | 2 | `Piece`, `MovingPiece`, `Color`, `PieceType` | `MovingPieceTest` | ✅ |
 | 3 | `Board` | `BoardTest` | ✅ |
 | 4 | `MoveGeometry`, `MotionValidity` | `MoveGeometryTest`, `MotionValidityTest` | ✅ |
-| 5 | `RealTimeArbiter` | `RealTimeArbiterTest` | |
+| 5 | `RealTimeArbiter` | `RealTimeArbiterTest` | ✅ |
 | 6 | `GameEngine` | `GameEngineTest` | |
 | 7 | `BoardParser`, `BoardPrinter`, `BoardLoader`, `ScriptRunner` | `BoardParserTest`, `BoardPrinterTest`, `ScriptRunnerTest` | |
 

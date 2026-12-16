@@ -1,9 +1,10 @@
 add_library(kfchess_core
-    src/Board.cpp
-    src/MotionValidity.cpp
-    src/MoveGeometry.cpp
-    src/Position.cpp
-    src/Types.cpp
+    src/model/Board.cpp
+    src/model/Position.cpp
+    src/model/Types.cpp
+    src/rules/MotionValidity.cpp
+    src/rules/MoveGeometry.cpp
+    src/realtime/RealTimeArbiter.cpp
 )
 
 target_include_directories(kfchess_core PUBLIC include)

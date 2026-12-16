@@ -1,4 +1,4 @@
-#include "kfchess/MotionValidity.h"
+#include "kfchess/rules/MotionValidity.h"
 
 #include <gtest/gtest.h>
 

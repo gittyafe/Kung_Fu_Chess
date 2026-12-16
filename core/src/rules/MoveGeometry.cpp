@@ -1,4 +1,4 @@
-#include "kfchess/MoveGeometry.h"
+#include "kfchess/rules/MoveGeometry.h"
 
 #include <cstdlib>
 

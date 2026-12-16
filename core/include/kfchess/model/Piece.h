@@ -1,7 +1,7 @@
 #pragma once
 
-#include "kfchess/Position.h"
-#include "kfchess/Types.h"
+#include "kfchess/model/Position.h"
+#include "kfchess/model/Types.h"
 
 #include <optional>
 

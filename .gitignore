@@ -4,6 +4,9 @@ build-*/
 cmake-build-*/
 out/
 
+# Third-party libraries downloaded by tools/fetch-deps.ps1
+.deps/
+
 # IDEs
 .vs/
 .vscode/

@@ -1,4 +1,4 @@
-#include "kfchess/Piece.h"
+#include "kfchess/model/Piece.h"
 
 #include <gtest/gtest.h>
 

@@ -1,4 +1,4 @@
-#include "kfchess/Board.h"
+#include "kfchess/model/Board.h"
 
 #include <algorithm>
 #include <utility>

@@ -25,7 +25,11 @@
                 var status = document.getElementById('status');
                 // Emscripten reports "Running..." once the game starts: nothing to show then.
                 var done = !text || text.indexOf('Running') === 0;
-                status.textContent = text;
+                // "Downloading data... (123/456)" becomes "Loading… 27%".
+                var bytes = /\((\d+)\/(\d+)\)/.exec(text || '');
+                status.textContent = bytes
+                    ? 'Loading… ' + Math.floor(100 * bytes[1] / bytes[2]) + '%'
+                    : text;
                 status.style.display = done ? 'none' : 'flex';
             },
         };

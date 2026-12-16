@@ -12,7 +12,7 @@ using kfchess::Color;
 using kfchess::PieceType;
 using kfchess::State;
 
-// Sprites are 320x320; smaller textures keep GPU memory low in the browser.
+// tools/shrink_assets.cpp stores sprites at this size; bigger ones are scaled down here.
 constexpr int kTextureSize = 128;
 constexpr int kMaxFrames = 32;
 
@@ -54,7 +54,9 @@ void readConfig(const std::string& path, Animation& animation) {
 
 Texture2D loadFrame(const std::string& path) {
     Image image = LoadImage(path.c_str());
-    ImageResize(&image, kTextureSize, kTextureSize);
+    if (image.width != kTextureSize || image.height != kTextureSize) {
+        ImageResize(&image, kTextureSize, kTextureSize);
+    }
     Texture2D texture = LoadTextureFromImage(image);
     UnloadImage(image);
     GenTextureMipmaps(&texture);  // smooth when drawn smaller than 128px

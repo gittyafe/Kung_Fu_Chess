@@ -137,7 +137,11 @@ KF_Chess_Cpp/
 - [x] **Worker בסיסי:** `worker/wrangler.jsonc` שמגיש את קבצי המשחק כקבצים סטטיים; היעד `web_dist` מכין אותם ב-`worker/public` (נבדק מקומית עם `wrangler dev`)
 - [x] **GitHub Actions, משימה 1:** בנייה רגילה והרצת `ctest` (`.github/workflows/ci.yml`)
 - [x] **GitHub Actions, משימה 2:** בנייה עם emsdk, ואם הבדיקות עברו, `wrangler deploy` (רק ב-push ל-`main`, ורק כשיש סודות)
-- [ ] **סודות ב-GitHub:** `CLOUDFLARE_API_TOKEN` ו-`CLOUDFLARE_ACCOUNT_ID` (צריך חשבון Cloudflare)
+- [x] **סודות ב-GitHub:** `CLOUDFLARE_API_TOKEN` ו-`CLOUDFLARE_ACCOUNT_ID`
+
+🌐 **באוויר:** https://play.kf-chess.workers.dev
+
+- [x] **טעינה מהירה:** `tools/shrink_assets.cpp` מקטין תמונות ל-128px וצלילים למונו 22kHz (הורדה של 3.8MB במקום 7.5MB)
 - [x] **תג CI ב-README**
 
 ✅ **סיום:** קישור ציבורי עם משחק מקומי לשני שחקנים.
@@ -162,7 +166,10 @@ KF_Chess_Cpp/
 ## שלב 5: ליטוש לתיק עבודות (2–3 ימים)
 
 - [ ] **README:** GIF בראש הדף, כפתור "Play now", תרשים ארכיטקטורה, הוראות בנייה והסבר על ההחלטות הטכניות
-- [ ] **מסך פתיחה:** הסבר קצר על החוקים (שחמט בזמן אמת עם זמני מנוחה)
+- [x] **מסך פתיחה:** הסבר קצר על החוקים (שחמט בזמן אמת עם זמני מנוחה)
+- [ ] **בדיקות אינטגרציה:** תרחישים ב-`tests/scenarios/` (סקריפט + פלט צפוי), ש-CTest מריץ דרך `kfchess_cli`
+- [ ] **בדיקות E2E עם Playwright:** הדף נטען בלי שגיאות, משחק שלם בלחיצות, ובשלב 4 שני דפדפנים באותו חדר.
+  המשחק חושף `kfchess.state()` כדי שהבדיקה תקרא את הלוח מה-canvas. רץ ב-CI לפני ההעלאה
 - [ ] **GitHub Release:** `KFChess.exe` להורדה
 - [ ] **הכנה לראיון:** רשימת "שאלות שישאלו אותי", למשל למה `unique_ptr`, איך עובד `RealTimeArbiter`,
   למה השרת קובע, ואיך אותו מנוע רץ גם בדפדפן וגם בשרת

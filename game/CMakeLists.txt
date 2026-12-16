@@ -73,3 +73,10 @@ else()
         target_link_options(kfchess_game PRIVATE -mwindows)
     endif()
 endif()
+
+# A desktop tool, built only on request:
+#   cmake --build build/native --target kfchess_shrink_assets
+if(NOT EMSCRIPTEN)
+    add_executable(kfchess_shrink_assets EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tools/shrink_assets.cpp")
+    target_link_libraries(kfchess_shrink_assets PRIVATE raylib)
+endif()

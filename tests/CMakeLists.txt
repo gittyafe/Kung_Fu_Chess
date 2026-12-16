@@ -34,6 +34,9 @@ add_executable(kfchess_tests
     io/BoardParserTest.cpp
     io/BoardPrinterTest.cpp
     io/ScriptRunnerTest.cpp
+    io/StandardBoardTest.cpp
+    net/OnlineRoomTest.cpp
+    net/ProtocolTest.cpp
 )
 target_link_libraries(kfchess_tests PRIVATE kfchess_core GTest::gtest_main)
 

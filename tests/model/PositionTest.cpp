@@ -28,3 +28,16 @@ TEST(PositionTest, DefaultIsTopLeftCorner) {
     const Position position;
     EXPECT_EQ(position, Position(0, 0));
 }
+
+TEST(PositionTest, ParseIsTheReverseOfToString) {
+    EXPECT_EQ(Position::parse("a1"), Position(0, 0));
+    EXPECT_EQ(Position::parse("h8"), Position(7, 7));
+    EXPECT_EQ(Position::parse("e7"), Position(6, 4));
+    EXPECT_EQ(Position::parse("b12"), Position(11, 1));
+}
+
+TEST(PositionTest, ParseRejectsMalformedSquares) {
+    for (const char* text : {"", "a", "a0", "A1", "1a", "e7x", "e-1", "e100"}) {
+        EXPECT_EQ(Position::parse(text), std::nullopt) << text;
+    }
+}

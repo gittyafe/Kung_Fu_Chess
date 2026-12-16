@@ -3,6 +3,7 @@
 #include "kfchess/model/Position.h"
 #include "kfchess/model/Types.h"
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -33,11 +34,15 @@ struct PieceSnapshot {
     Position target;  // where it is heading; equals square when it isn't moving
     State state = State::Idle;
     float progress = 0.0f;  // how far into its move, jump or rest (0..1); 0 when idle
+    int remainingMs = 0;    // until that move, jump or rest ends; 0 when idle
+    int durationMs = 0;
 };
 
 struct GameSnapshot {
     std::vector<PieceSnapshot> pieces;
     bool isGameOver = false;
+    std::optional<Color> winner;  // set when a king was captured
+    int elapsedMs = 0;
 };
 
 }  // namespace kfchess

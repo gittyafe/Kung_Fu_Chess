@@ -338,3 +338,45 @@ TEST_F(GameEngineTest, SnapshotReportsProgressOfMovesAndRests) {
     EXPECT_EQ(rook.target, sq(3, 0));
     EXPECT_FLOAT_EQ(rook.progress, 0.25f);
 }
+
+// --- Online support ---
+
+TEST_F(GameEngineTest, CapturingTheKingNamesTheWinner) {
+    add(Color::White, PieceType::Rook, sq(7, 0));
+    add(Color::Black, PieceType::King, sq(4, 0));
+    GameEngine engine = start();
+
+    ASSERT_EQ(engine.requestMove(sq(7, 0), sq(4, 0)).status, MoveStatus::Success);
+    engine.advance(3000);
+
+    EXPECT_TRUE(engine.isGameOver());
+    EXPECT_EQ(engine.winner(), Color::White);
+    EXPECT_EQ(engine.snapshot().winner, Color::White);
+}
+
+TEST_F(GameEngineTest, NextEventIsTheSoonestTimer) {
+    add(Color::White, PieceType::Rook, sq(7, 0));
+    add(Color::White, PieceType::Rook, sq(7, 7));
+    GameEngine engine = start();
+    EXPECT_EQ(engine.msUntilNextEvent(), std::nullopt);
+
+    engine.requestMove(sq(7, 0), sq(4, 0));  // 3000 ms
+    engine.requestJump(sq(7, 7));            // 1000 ms
+    EXPECT_EQ(engine.msUntilNextEvent(), 1000);
+
+    engine.advance(400);
+    EXPECT_EQ(engine.msUntilNextEvent(), 600);
+}
+
+TEST_F(GameEngineTest, SnapshotCarriesTimesForTheBrowser) {
+    add(Color::White, PieceType::Rook, sq(7, 0));
+    GameEngine engine = start();
+    engine.requestMove(sq(7, 0), sq(4, 0));
+    engine.advance(1000);
+
+    const GameSnapshot snapshot = engine.snapshot();
+    EXPECT_EQ(snapshot.elapsedMs, 1000);
+    ASSERT_EQ(snapshot.pieces.size(), 1u);
+    EXPECT_EQ(snapshot.pieces[0].remainingMs, 2000);
+    EXPECT_EQ(snapshot.pieces[0].durationMs, 3000);
+}

@@ -8,6 +8,7 @@
 #include "kfchess/realtime/RealTimeArbiter.h"
 
 #include <functional>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -22,6 +23,7 @@ public:
 
     const Board& board() const { return board_; }
     bool isGameOver() const { return isGameOver_; }
+    std::optional<Color> winner() const { return winner_; }
     int elapsedMs() const { return elapsedMs_; }
 
     MoveResult requestMove(Position from, Position to);
@@ -29,6 +31,9 @@ public:
 
     // Advances the game clock and resolves every timer that ran out.
     void advance(int deltaMs);
+
+    // How long until the next move, jump or rest ends; nullopt if nothing is running.
+    std::optional<int> msUntilNextEvent() const { return arbiter_.msUntilNextTimer(); }
 
     GameSnapshot snapshot() const;
 
@@ -50,6 +55,7 @@ private:
     Board board_;
     RealTimeArbiter arbiter_;
     bool isGameOver_ = false;
+    std::optional<Color> winner_;
     int elapsedMs_ = 0;
     std::vector<MoveListener> moveListeners_;
     std::vector<CaptureListener> captureListeners_;

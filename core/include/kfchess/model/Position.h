@@ -1,7 +1,9 @@
 #pragma once
 
 #include <iosfwd>
+#include <optional>
 #include <string>
+#include <string_view>
 
 namespace kfchess {
 
@@ -16,6 +18,9 @@ struct Position {
     // Move-log notation
     // column letter + (row + 1), so {0, 0} -> "a1" and {7, 7} -> "h8".
     std::string toString() const;
+
+    // The reverse of toString: "e7" -> {6, 4}. Columns a-z, rows 1-99.
+    static std::optional<Position> parse(std::string_view text);
 };
 
 // Lets GoogleTest (and std::cout) print a Position, e.g. in a failed assertion.

@@ -85,4 +85,16 @@ std::vector<MovingPiece> RealTimeArbiter::advance(int deltaMs) {
     return finished;
 }
 
+std::optional<int> RealTimeArbiter::msUntilNextTimer() const {
+    std::optional<int> soonest;
+    for (const auto* timers : {&motions_, &jumps_, &rests_}) {
+        for (const MovingPiece& timer : *timers) {
+            if (!soonest || timer.timeLeftMs < *soonest) {
+                soonest = timer.timeLeftMs;
+            }
+        }
+    }
+    return soonest;
+}
+
 }  // namespace kfchess

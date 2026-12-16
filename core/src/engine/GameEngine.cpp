@@ -138,6 +138,7 @@ void GameEngine::capture(Piece& victim, Color capturedBy) {
     board_.removePiece(victim);
     if (victim.type() == PieceType::King) {
         isGameOver_ = true;
+        winner_ = opposite(victim.color());  // even when a friend landed on it
     }
     const CaptureRecord record{victim.type(), capturedBy, victim.color()};
     for (const CaptureListener& listener : captureListeners_) {
@@ -162,15 +163,19 @@ bool GameEngine::hasPieceInTheAir(Color color) const {
 }
 
 GameSnapshot GameEngine::snapshot() const {
-    GameSnapshot result{.pieces = {}, .isGameOver = isGameOver_};
+    GameSnapshot result{.pieces = {}, .isGameOver = isGameOver_, .winner = winner_, .elapsedMs = elapsedMs_};
     for (const Piece& piece : board_.pieces()) {
         if (!piece.isOnBoard()) {
             continue;
         }
         Position target = *piece.square();
         float progress = 0.0f;
+        int remainingMs = 0;
+        int durationMs = 0;
         if (const MovingPiece* timer = arbiter_.timerOf(piece.id())) {
             progress = timer->progress();
+            remainingMs = timer->timeLeftMs;
+            durationMs = timer->durationMs;
             if (timer->destination) {
                 target = *timer->destination;
             }
@@ -181,7 +186,9 @@ GameSnapshot GameEngine::snapshot() const {
                                  .square = *piece.square(),
                                  .target = target,
                                  .state = piece.state(),
-                                 .progress = progress});
+                                 .progress = progress,
+                                 .remainingMs = remainingMs,
+                                 .durationMs = durationMs});
     }
     return result;
 }

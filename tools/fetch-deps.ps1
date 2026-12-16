@@ -19,6 +19,11 @@ $deps = @(
         Url    = 'https://github.com/raysan5/raylib/archive/refs/tags/6.2.zip'
         Sha256 = '7A0BC2D6AD385F244FAC2947F9584520B654FB4FB7D6575856247F323CECB63A'
     }
+    @{
+        Name   = 'nlohmann_json'
+        Url    = 'https://github.com/nlohmann/json/archive/refs/tags/v3.12.0.zip'
+        Sha256 = '34660B5E9A407195D55E8DA705ED26CC6D175CE5A6B1FB957E701FB4D5B04022'
+    }
 )
 
 New-Item -ItemType Directory -Force $depsDir | Out-Null

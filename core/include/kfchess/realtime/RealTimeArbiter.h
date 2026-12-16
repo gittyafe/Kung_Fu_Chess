@@ -4,6 +4,7 @@
 #include "kfchess/model/Piece.h"
 #include "kfchess/model/Position.h"
 
+#include <optional>
 #include <vector>
 
 namespace kfchess {
@@ -37,6 +38,9 @@ public:
     // Advances all timers. Returns the timers that ran out: moves first,
     // then jumps, then rests (the same order as the Java version).
     std::vector<MovingPiece> advance(int deltaMs);
+
+    // The shortest time left on any timer; nullopt if there are none.
+    std::optional<int> msUntilNextTimer() const;
 
 private:
     std::vector<MovingPiece> motions_;

@@ -117,4 +117,49 @@ void drawPlayerPanel(Rectangle area, kfchess::Color player, const kfchess::GameL
                                 highlighted ? theme::kGold : theme::kCardBorder);
 }
 
+void drawPlayerStrip(Rectangle area, kfchess::Color player, const kfchess::GameLog& log,
+                     const SpriteLibrary& sprites, bool highlighted) {
+    constexpr float kRound = 0.3f;
+    DrawRectangleRounded(Rectangle{area.x, area.y + 3, area.width, area.height}, kRound, 8, Fade(BLACK, 0.08f));
+    DrawRectangleRounded(area, kRound, 8, theme::kFrame);
+
+    const bool white = player == kfchess::Color::White;
+    const float middle = area.y + area.height / 2;
+    const float textY = middle - 10;
+    const Vector2 disc{area.x + kPadding + 9, middle};
+    DrawCircleV(disc, 9, white ? ::Color{250, 246, 238, 255} : ::Color{28, 22, 18, 255});
+    DrawCircleLinesV(disc, 9, white ? ::Color{190, 170, 145, 255} : ::Color{120, 96, 76, 255});
+    float x = area.x + kPadding + 26;
+    const char* name = white ? "White" : "Black";
+    drawTextAt(name, x, textY, 20, theme::kHeaderText);
+    x += static_cast<float>(MeasureText(name, 20)) + 12;
+    const char* score = TextFormat("%d", log.score(player));
+    drawTextAt(score, x, textY, 20, theme::kGold);
+    x += static_cast<float>(MeasureText(score, 20)) + 16;
+
+    // The last move on the right, then as many captured pieces as fit between.
+    float right = area.x + area.width - kPadding;
+    const auto& moves = log.moves(player);
+    if (!moves.empty()) {
+        const std::string text = moves.back().from.toString() + " -> " + moves.back().to.toString();
+        right -= static_cast<float>(MeasureText(text.c_str(), 20));
+        drawTextAt(text.c_str(), right, textY, 20, theme::kHeaderText);
+        right -= 12;
+    }
+    const float icon = area.height - 16;
+    const float step = icon * 0.7f;  // overlapping a little, like a pile
+    const auto& captured = log.captured(player);
+    for (std::size_t i = 0; i < captured.size() && x + icon <= right; ++i, x += step) {
+        const Animation& idle = sprites.get(kfchess::opposite(player), captured[i], kfchess::State::Idle);
+        if (idle.frames.empty()) continue;
+        const Texture2D& texture = idle.frames.front();
+        DrawTexturePro(texture, Rectangle{0, 0, static_cast<float>(texture.width), static_cast<float>(texture.height)},
+                       Rectangle{x, middle - icon / 2, icon, icon}, Vector2{0, 0}, 0, WHITE);
+    }
+
+    if (highlighted) {
+        DrawRectangleRoundedLinesEx(area, kRound, 8, 3.0f, theme::kGold);
+    }
+}
+
 }  // namespace kfgame

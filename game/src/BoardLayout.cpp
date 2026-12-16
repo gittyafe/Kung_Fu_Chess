@@ -11,22 +11,34 @@ namespace {
 constexpr float kBoardToWindowWidth = 0.55f;
 constexpr float kVerticalChrome = 120.0f;
 constexpr float kMinBoard = 200.0f;
+constexpr float kMaxFrame = 24.0f;
+constexpr float kStatusLine = 30.0f;  // "You play White", above the top strip
+
+// Side panels need 150 px each (18% of the width); below that, or in a
+// portrait window, the players go above and below the board.
+bool useCompact(float width, float height) { return std::min(280.0f, width * 0.18f) < 150.0f || height > width; }
 
 }  // namespace
 
 BoardLayout BoardLayout::fit(int windowWidth, int windowHeight, int columns, int rows, bool flipped) {
     const auto width = static_cast<float>(windowWidth);
     const auto height = static_cast<float>(windowHeight);
-    const float board = std::max(kMinBoard, std::min(width * kBoardToWindowWidth, height - kVerticalChrome));
+    const bool compact = useCompact(width, height);
+    const float stripsAndFrame = 2 * (kStripHeight + kStripGap + kMaxFrame) + kStatusLine;
+    const float board = compact ? std::max(kMinBoard, std::min(width - 2 * kMaxFrame - 16, height - stripsAndFrame))
+                                : std::max(kMinBoard, std::min(width * kBoardToWindowWidth, height - kVerticalChrome));
     const float cell = std::floor(board / static_cast<float>(std::max(columns, rows)));
     const float boardWidth = cell * static_cast<float>(columns);
     const float boardHeight = cell * static_cast<float>(rows);
+    // In compact mode the status line sits above everything, so the board moves down by half of it.
+    const float shift = compact ? kStatusLine / 2 : 0.0f;
     return BoardLayout{.x = std::floor((width - boardWidth) / 2),
-                       .y = std::floor((height - boardHeight) / 2),
+                       .y = std::floor((height - boardHeight) / 2 + shift),
                        .cell = cell,
                        .columns = columns,
                        .rows = rows,
-                       .flipped = flipped};
+                       .flipped = flipped,
+                       .compact = compact};
 }
 
 Rectangle BoardLayout::squareRect(kfchess::Position square) const {

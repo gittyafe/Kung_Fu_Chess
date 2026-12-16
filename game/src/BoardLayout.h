@@ -17,6 +17,10 @@ struct BoardLayout {
     int columns = 8;
     int rows = 8;
     bool flipped = false;  // turned around for Black, so each player has their pieces at the bottom
+    bool compact = false;  // narrow or tall window: player strips above and below instead of side panels
+
+    static constexpr float kStripHeight = 48;
+    static constexpr float kStripGap = 10;  // between a strip and the board's frame
 
     static BoardLayout fit(int windowWidth, int windowHeight, int columns, int rows, bool flipped = false);
 

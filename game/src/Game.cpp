@@ -347,25 +347,35 @@ void Game::drawPieces(const BoardLayout& layout, const GameSnapshot& snapshot) {
 }
 
 void Game::drawPanels(const BoardLayout& layout) const {
-    // Same proportions as the Java BoardLayoutCalculator; no panels if the window is too narrow.
-    const float panelWidth = std::min(280.0f, static_cast<float>(GetScreenWidth()) * 0.18f);
-    if (panelWidth < 150) {
-        return;
-    }
-    const float frame = std::clamp(layout.cell * 0.4f, 14.0f, 24.0f);
-    const float top = layout.y - frame;
-    const float height = layout.cell * static_cast<float>(layout.rows) + 2 * frame;
-    const float gap = (layout.x - frame - panelWidth) / 2;
-    const float rightX = layout.x + layout.size() + frame + gap;
-
     static const kfchess::GameLog kEmpty;
     const kfchess::GameLog& log = match_ ? match_->log() : kEmpty;
     const auto outcome = match_ ? match_->outcome() : std::nullopt;
     auto isWinner = [&](kfchess::Color color) { return outcome && outcome->winner == color; };
+    // Your own side: on the left, or at the bottom in compact mode.
+    const kfchess::Color mine = match_ && match_->player() ? *match_->player() : kfchess::Color::White;
+    const kfchess::Color theirs = kfchess::opposite(mine);
 
-    // Your own side on the left.
-    const kfchess::Color left = match_ && match_->player() ? *match_->player() : kfchess::Color::White;
-    const kfchess::Color right = kfchess::opposite(left);
+    const float frame = std::clamp(layout.cell * 0.4f, 14.0f, 24.0f);
+    if (layout.compact) {
+        const float width = layout.size() + 2 * frame;
+        const float x = layout.x - frame;
+        const float gap = BoardLayout::kStripGap;
+        const float strip = BoardLayout::kStripHeight;
+        const float boardBottom = layout.y + layout.cell * static_cast<float>(layout.rows) + frame;
+        drawPlayerStrip(Rectangle{x, layout.y - frame - gap - strip, width, strip}, theirs, log, sprites_,
+                        isWinner(theirs));
+        drawPlayerStrip(Rectangle{x, boardBottom + gap, width, strip}, mine, log, sprites_, isWinner(mine));
+        return;
+    }
+
+    // Same proportions as the Java BoardLayoutCalculator.
+    const float panelWidth = std::min(280.0f, static_cast<float>(GetScreenWidth()) * 0.18f);
+    const float top = layout.y - frame;
+    const float height = layout.cell * static_cast<float>(layout.rows) + 2 * frame;
+    const float gap = (layout.x - frame - panelWidth) / 2;
+    const float rightX = layout.x + layout.size() + frame + gap;
+    const kfchess::Color left = mine;
+    const kfchess::Color right = theirs;
     drawPlayerPanel(Rectangle{gap, top, panelWidth, height}, left, log, sprites_, isWinner(left));
     drawPlayerPanel(Rectangle{rightX, top, panelWidth, height}, right, log, sprites_, isWinner(right));
 }
@@ -375,7 +385,11 @@ void Game::drawStatusLine(const BoardLayout& layout) const {
         return;
     }
     const float frame = std::clamp(layout.cell * 0.4f, 14.0f, 24.0f);
-    const int y = static_cast<int>(layout.y - frame) - 30;
+    float top = layout.y - frame;
+    if (layout.compact) {
+        top -= BoardLayout::kStripGap + BoardLayout::kStripHeight;
+    }
+    const int y = static_cast<int>(top) - 28;
     if (const auto seconds = online_->opponentAwaySeconds()) {
         drawCenteredText(TextFormat("Opponent disconnected: %d s to come back", *seconds), y, 20,
                          ::Color{180, 50, 40, 255});

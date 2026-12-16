@@ -13,4 +13,9 @@ namespace kfgame {
 void drawPlayerPanel(Rectangle area, kfchess::Color player, const kfchess::GameLog& log,
                      const SpriteLibrary& sprites, bool highlighted);
 
+// The same in one row, above or below the board in narrow windows:
+// name, score, the pieces taken, and the last move.
+void drawPlayerStrip(Rectangle area, kfchess::Color player, const kfchess::GameLog& log,
+                     const SpriteLibrary& sprites, bool highlighted);
+
 }  // namespace kfgame

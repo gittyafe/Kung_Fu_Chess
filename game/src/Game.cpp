@@ -168,6 +168,8 @@ void Game::frame() {
     } else if (online_ && online_->status() == OnlineMatch::Status::NoSuchRoom) {
         drawProblem(TextFormat("No room %s", online_->roomCode().c_str()),
                     "The code is wrong, or that game has ended.", "Create it", true);
+    } else if (online_ && online_->status() == OnlineMatch::Status::RoomClosed) {
+        drawProblem("The game is over", "Both players left the room.", nullptr, false);
     } else if (online_ && online_->status() == OnlineMatch::Status::Disconnected) {
         drawProblem("Connection lost", "Couldn't reach the game server.", "Try again", false);
     } else if (match_ && match_->outcome()) {
@@ -388,7 +390,7 @@ void Game::drawPanels(const BoardLayout& layout) const {
 }
 
 void Game::drawStatusLine(const BoardLayout& layout) const {
-    if (online_ == nullptr || !online_->player()) {
+    if (online_ == nullptr || (!online_->player() && !online_->watching())) {
         return;
     }
     const float frame = std::clamp(layout.cell * 0.4f, 14.0f, 24.0f);
@@ -400,6 +402,8 @@ void Game::drawStatusLine(const BoardLayout& layout) const {
     if (const auto seconds = online_->opponentAwaySeconds()) {
         drawCenteredText(TextFormat("Opponent disconnected: %d s to come back", *seconds), y, 20,
                          ::Color{180, 50, 40, 255});
+    } else if (online_->watching()) {
+        drawCenteredText(TextFormat("Watching   |   Room %s", online_->roomCode().c_str()), y, 20, kLabel);
     } else {
         drawCenteredText(TextFormat("You play %s   |   Room %s", colorName(*online_->player()),
                                     online_->roomCode().c_str()),
@@ -530,9 +534,11 @@ void Game::drawGameOver(const GameSnapshot& snapshot) {
     const int top = static_cast<int>(card.y);
     drawCenteredText(title, top + 24, 50, kFrame);
     if (outcome.reason == "disconnect") {
-        const bool opponentLeft = player && outcome.winner == *player;
-        drawCenteredText(opponentLeft ? "Your opponent left the game" : "You were away too long", top + 84, 20,
-                         kLabel);
+        const char* why = !player ? (outcome.winner == kfchess::Color::White ? "Black left the game"
+                                                                              : "White left the game")
+                          : outcome.winner == *player ? "Your opponent left the game"
+                                                      : "You were away too long";
+        drawCenteredText(why, top + 84, 20, kLabel);
     }
     const kfchess::GameLog& log = match_->log();
     drawCenteredText(TextFormat("Score  White %d : %d Black", log.score(kfchess::Color::White),
@@ -542,6 +548,12 @@ void Game::drawGameOver(const GameSnapshot& snapshot) {
                      kLabel);
 
     const auto [again, menu] = buttonRow(card);
+    if (online_ != nullptr && online_->watching()) {
+        if (button(Rectangle{centeredX(180), menu.y, 180, 44}, "Menu") || IsKeyPressed(KEY_ESCAPE)) {
+            backToTitle();
+        }
+        return;
+    }
     const char* againLabel = "New game";
     bool canAgain = true;
     if (online_ != nullptr) {
@@ -565,8 +577,15 @@ void Game::drawGameOver(const GameSnapshot& snapshot) {
 void Game::drawProblem(const char* title, const char* detail, const char* retryLabel, bool retryCreates) {
     const Rectangle card = drawCard(460, 220);
     const int top = static_cast<int>(card.y);
-    drawCenteredText(title, top + 28, 36, kFrame);
-    drawCenteredText(detail, top + 84, 20, kLabel);
+    // Smaller text on a narrow card, so each line fits.
+    auto fit = [&card](const char* text, int size) {
+        while (size > 12 && static_cast<float>(MeasureText(text, size)) > card.width - 24) {
+            --size;
+        }
+        return size;
+    };
+    drawCenteredText(title, top + 28, fit(title, 36), kFrame);
+    drawCenteredText(detail, top + 84, fit(detail, 20), kLabel);
 
     const auto [retry, menu] = buttonRow(card);
     if (retryLabel != nullptr && button(retry, retryLabel)) {

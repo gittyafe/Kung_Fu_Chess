@@ -43,7 +43,7 @@ KF_Chess_Cpp/
 │   │   ├── model/     ← Position, Types, Piece, MovingPiece, Board
 │   │   ├── rules/     ← MoveGeometry, MotionValidity
 │   │   ├── realtime/  ← RealTimeArbiter
-│   │   ├── engine/    ← GameEngine
+│   │   ├── engine/    ← GameEngine, GameEvents
 │   │   └── io/        ← BoardParser, BoardPrinter, BoardLoader, ScriptRunner
 │   └── src/           ← אותה חלוקה, קבצי .cpp
 ├── game/              ← המשחק עם raylib: ציור, אנימציות, קלט, מסכים
@@ -84,7 +84,7 @@ KF_Chess_Cpp/
 | 3 | `Board` | `BoardTest` | ✅ |
 | 4 | `MoveGeometry`, `MotionValidity` | `MoveGeometryTest`, `MotionValidityTest` | ✅ |
 | 5 | `RealTimeArbiter` | `RealTimeArbiterTest` | ✅ |
-| 6 | `GameEngine` | `GameEngineTest` | |
+| 6 | `GameEngine` (+ `GameEvents`: MoveRecord, CaptureRecord, snapshots) | `GameEngineTest` | ✅ |
 | 7 | `BoardParser`, `BoardPrinter`, `BoardLoader`, `ScriptRunner` | `BoardParserTest`, `BoardPrinterTest`, `ScriptRunnerTest` | |
 
 `Role` (לבן, שחור או צופה) שייך לחיבור השחקנים ולא למנוע, ולכן עבר לשלב 4.

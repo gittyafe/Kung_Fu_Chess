@@ -5,6 +5,7 @@ add_library(kfchess_core
     src/rules/MotionValidity.cpp
     src/rules/MoveGeometry.cpp
     src/realtime/RealTimeArbiter.cpp
+    src/engine/GameEngine.cpp
 )
 
 target_include_directories(kfchess_core PUBLIC include)

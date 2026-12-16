@@ -1,0 +1,41 @@
+#pragma once
+
+#include "kfchess/model/Position.h"
+#include "kfchess/model/Types.h"
+
+#include <string>
+#include <vector>
+
+namespace kfchess {
+
+// A move that reached its destination.
+struct MoveRecord {
+    int timeMs = 0;  // game time when the piece landed
+    Color color = Color::White;
+    Position from;
+    Position to;
+
+    std::string notation() const { return from.toString() + to.toString(); }  // e.g. "e7e5"
+};
+
+struct CaptureRecord {
+    PieceType captured = PieceType::Pawn;
+    Color capturedBy = Color::White;
+};
+
+// What the renderer and the server needs to draw one frame.
+struct PieceSnapshot {
+    int id = -1;
+    PieceType type = PieceType::Pawn;
+    Color color = Color::White;
+    Position square;
+    Position target;  // where it is heading; equals square when it isn't moving
+    State state = State::Idle;
+};
+
+struct GameSnapshot {
+    std::vector<PieceSnapshot> pieces;
+    bool isGameOver = false;
+};
+
+}  // namespace kfchess

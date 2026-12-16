@@ -27,6 +27,7 @@ add_executable(kfchess_tests
     rules/MotionValidityTest.cpp
     rules/MoveGeometryTest.cpp
     realtime/RealTimeArbiterTest.cpp
+    engine/GameEngineTest.cpp
 )
 target_link_libraries(kfchess_tests PRIVATE kfchess_core GTest::gtest_main)
 

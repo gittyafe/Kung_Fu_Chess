@@ -44,16 +44,17 @@ KF_Chess_Cpp/
 │   │   ├── rules/     ← MoveGeometry, MotionValidity
 │   │   ├── realtime/  ← RealTimeArbiter
 │   │   ├── engine/    ← GameEngine, GameEvents, LocalController
-│   │   └── io/        ← BoardParser, BoardPrinter, BoardLoader, ScriptRunner
+│   │   ├── io/        ← BoardParser, BoardPrinter, BoardLoader, ScriptRunner, StandardBoard
+│   │   └── net/       ← Protocol (JSON), OnlineRoom
 │   └── src/           ← אותה חלוקה, קבצי .cpp
 ├── cli/               ← kfchess_cli: מריץ תסריט טקסט בטרמינל
 ├── game/              ← המשחק עם raylib: ציור, אנימציות, קלט, מסכים
-├── server-wasm/       ← חשיפת המנוע לשרת (WebAssembly)
 ├── tests/             ← GoogleTest, באותה חלוקה כמו core
 ├── tools/             ← fetch-deps.ps1, סקריפטי Python
 ├── .deps/             ← ספריות שהורדו מקומית (לא ב-git)
 ├── assets/            ← pieces/, sounds/, board.csv
-├── worker/            ← Cloudflare Worker: wrangler.jsonc, public/ (נבנה), ובשלב 4 Durable Object
+├── server/            ← OnlineRoom מאחורי C API, מקומפל ל-WASM בשביל ה-Worker
+├── worker/            ← Cloudflare Worker + Durable Object לכל חדר (TypeScript), public/ ו-src/wasm/ נבנים
 ├── .github/workflows/
 ├── PLAN.md
 └── README.md
@@ -150,14 +151,23 @@ KF_Chess_Cpp/
 
 ## שלב 4: משחק אונליין (שבוע וחצי עד שבועיים)
 
-- [ ] **ניסוי קטן קודם:** להריץ את `kfchess_core`, מקומפל ל-WebAssembly, בתוך Worker
-  (לבדוק את דרך הייצוא: `extern "C"` או Embind, ואת הגדרות Emscripten לסביבת Workers)
-- [ ] **פרוטוקול JSON:** `create_room`, `join_room`, `move`, `jump`, `state`, `game_over`, `opponent_left`
-- [ ] **Durable Object לכל חדר:** מחזיק את שני החיבורים ומריץ את המנוע עם `tick` בטיימר כל עוד יש משחק
-- [ ] **קוד חדר:** 4 תווים, למשל `K7QF`, וקישור לשיתוף
-- [ ] **ניתוק:** כמה שניות לחזור לפני הפסד, כמו `DisconnectCountdownManager` במקור
-- [ ] **לקוח:** WebSocket מתוך C++ (`emscripten/websocket.h`). במצב אונליין המשחק מצייר את המצב שמגיע מהשרת
-- [ ] **בדיקות:** בדיקות C++ לפרוטוקול, ובדיקה ידנית עם `wrangler dev` ושני חלונות
+- [x] **ניסוי קטן קודם:** `extern "C"` + `cwrap`, עם `-sMODULARIZE -sEXPORT_ES6 -sENVIRONMENT=web`,
+  ו-`instantiateWasm` שמקבל את המודול ש-Wrangler ארז (ב-Workers אסור `eval` ואין הורדת קוד בזמן ריצה).
+  בלי `-sASSERTIONS=0` הבדיקות של Emscripten חושבות ש-Worker הוא Node, כי יש בו `process`
+- [x] **פרוטוקול JSON** (`core/net/Protocol`, עם nlohmann/json): מהדפדפן `move`, `jump`, `rematch`;
+  מהשרת `welcome`, `waiting`, `start`, `state`, `move`, `capture`, `game_over`, `opponent_left`,
+  `opponent_back`, `rematch_offer`, `rejected`, `room_full`. קלט שבור מחזיר `nullopt` ולא מפיל את השרת
+- [x] **`OnlineRoom` ב-C++:** מושבים, בדיקה שכל שחקן מזיז רק את הכלים שלו, היסטוריה למי שחוזר, ניתוק ו-rematch.
+  לא יודע כלום על sockets או שעון אמיתי, ולכן נבדק כולו ב-GoogleTest
+- [x] **Durable Object לכל חדר** (`worker/src/Room.ts`): מעביר הודעות וזמן בלבד. במקום `tick` קבוע,
+  טיימר אחד עד האירוע הבא (`msUntilNextEvent`), כך שחדר שקט לא עושה כלום
+- [x] **קוד חדר:** 4 תווים בלי תווים דומים (בלי I, O, 0, 1), וקישור `?room=K7QF` שנכנס ישר לחדר
+- [x] **ניתוק:** 20 שניות לחזור, כמו `DisconnectCountdownManager` במקור, ואחר כך הפסד
+- [x] **לקוח:** `Match` עם שני מימושים, `LocalMatch` ו-`OnlineMatch` (WebSocket מ-`emscripten/websocket.h`).
+  המצב מהשרת מגיע רק כשמשהו משתנה, והלקוח ממשיך את הטיימרים בעצמו כדי שהתנועה תהיה חלקה.
+  לשחור הלוח הפוך
+- [x] **בדיקות:** 24 בדיקות C++ חדשות (171 בסך הכול) (פרוטוקול, חדר, מנוע), סקריפט עם שני חיבורים, ומשחק בשתי לשוניות
+  עם `wrangler dev`: מהלכים, אכילה, ניתוק וחזרה, ניצחון בניתוק ו-rematch
 
 ✅ **סיום:** שני מחשבים משחקים זה נגד זה דרך הקישור הציבורי.
 

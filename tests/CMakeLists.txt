@@ -28,6 +28,7 @@ add_executable(kfchess_tests
     rules/MoveGeometryTest.cpp
     realtime/RealTimeArbiterTest.cpp
     engine/GameEngineTest.cpp
+    engine/GameLogTest.cpp
     engine/LocalControllerTest.cpp
     io/BoardLoaderTest.cpp
     io/BoardParserTest.cpp

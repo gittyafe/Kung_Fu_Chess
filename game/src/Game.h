@@ -1,9 +1,11 @@
 #pragma once
 
 #include "BoardLayout.h"
+#include "Sounds.h"
 #include "SpriteLibrary.h"
 
 #include "kfchess/engine/GameEngine.h"
+#include "kfchess/engine/GameLog.h"
 #include "kfchess/engine/LocalController.h"
 
 #include <memory>
@@ -25,6 +27,8 @@ public:
     void frame();
 
 private:
+    enum class Screen { Title, Playing, GameOver };
+
     // When each piece entered its current state, to play its animation from the start.
     struct StateClock {
         kfchess::State state = kfchess::State::Idle;
@@ -36,12 +40,17 @@ private:
     void draw(const BoardLayout& layout, const kfchess::GameSnapshot& snapshot);
     void drawBoard(const BoardLayout& layout, const kfchess::GameSnapshot& snapshot) const;
     void drawPieces(const BoardLayout& layout, const kfchess::GameSnapshot& snapshot);
+    void drawPanels(const BoardLayout& layout, const kfchess::GameSnapshot& snapshot) const;
+    void drawTitle() const;
     void drawGameOver(const kfchess::GameSnapshot& snapshot) const;
 
     std::string assetsDir_;
     SpriteLibrary sprites_;
+    Sounds sounds_;
+    Screen screen_ = Screen::Title;
     std::unique_ptr<kfchess::GameEngine> engine_;
     std::unique_ptr<kfchess::LocalController> controller_;  // refers to *engine_
+    kfchess::GameLog log_;
     double pendingMs_ = 0;  // fractions of a millisecond carried to the next frame
     std::unordered_map<int, StateClock> clocks_;
 };

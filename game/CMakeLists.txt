@@ -22,6 +22,8 @@ FetchContent_MakeAvailable(raylib)
 add_executable(kfchess_game
     src/BoardLayout.cpp
     src/Game.cpp
+    src/PlayerPanel.cpp
+    src/Sounds.cpp
     src/SpriteLibrary.cpp
     src/main.cpp
 )

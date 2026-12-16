@@ -42,6 +42,7 @@ void followBrowserSize() {
 }  // namespace
 
 int main() {
+    SetTraceLogLevel(LOG_WARNING);  // raylib logs every texture by default
 #ifdef __EMSCRIPTEN__
     // No FLAG_WINDOW_RESIZABLE here: followBrowserSize() resizes the canvas.
     SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);

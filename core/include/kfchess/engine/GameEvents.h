@@ -21,6 +21,7 @@ struct MoveRecord {
 struct CaptureRecord {
     PieceType captured = PieceType::Pawn;
     Color capturedBy = Color::White;
+    Color capturedColor = Color::Black;  // usually the opponent; the same color when a piece lands on a friend
 };
 
 // What the renderer and the server needs to draw one frame.

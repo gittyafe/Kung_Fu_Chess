@@ -139,7 +139,7 @@ void GameEngine::capture(Piece& victim, Color capturedBy) {
     if (victim.type() == PieceType::King) {
         isGameOver_ = true;
     }
-    const CaptureRecord record{victim.type(), capturedBy};
+    const CaptureRecord record{victim.type(), capturedBy, victim.color()};
     for (const CaptureListener& listener : captureListeners_) {
         listener(record);
     }

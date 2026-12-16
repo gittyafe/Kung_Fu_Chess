@@ -200,6 +200,7 @@ TEST_F(GameEngineTest, CaptureIsReported) {
     ASSERT_EQ(captures.size(), 1u);
     EXPECT_EQ(captures[0].captured, PieceType::Bishop);
     EXPECT_EQ(captures[0].capturedBy, Color::White);
+    EXPECT_EQ(captures[0].capturedColor, Color::Black);
 }
 
 // --- Jumps ---

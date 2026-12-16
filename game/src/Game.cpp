@@ -93,8 +93,10 @@ std::pair<Rectangle, Rectangle> buttonRow(const Rectangle& card) {
 
 Game::Game(const std::string& assetsDir) : sprites_(assetsDir + "pieces"), sounds_(assetsDir + "sounds/") {
     // A shared link (?room=K7QF) goes straight to that room.
-    if (const std::string code = web::roomInAddress(); code.size() == 4) {
+    if (const std::string code = web::roomInAddress(); web::isRoomCode(code)) {
         startOnline(code, false);
+    } else if (!code.empty()) {
+        web::showRoomInAddress("");  // not a code we could have made: drop it
     }
 }
 

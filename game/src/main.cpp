@@ -1,6 +1,7 @@
 // KF Chess: real-time chess with raylib, for the desktop and the browser.
 
 #include "Game.h"
+#include "View.h"
 
 #include <raylib.h>
 
@@ -26,15 +27,24 @@ std::string assetsDir() {
 #ifdef __EMSCRIPTEN__
 int browserWidth() { return EM_ASM_INT({ return window.innerWidth; }); }
 int browserHeight() { return EM_ASM_INT({ return window.innerHeight; }); }
+float browserPixelRatio() { return static_cast<float>(emscripten_get_device_pixel_ratio()); }
 
-// Keeps the canvas as large as the browser window. raylib's own resize
-// handling mixes in the display scale (e.g. 125%), which shifts the board
-// and the mouse; this keeps canvas pixels and CSS pixels the same.
+// Keeps the canvas as large as the browser window, in the screen's real
+// pixels: the canvas holds width x ratio pixels but is shown at the
+// window's CSS size, and the game draws zoomed by the ratio. raylib's own
+// high-DPI handling is incomplete on the web, so this does it by hand.
 void followBrowserSize() {
-    const int width = browserWidth();
-    const int height = browserHeight();
-    if (width != GetScreenWidth() || height != GetScreenHeight()) {
+    const float ratio = browserPixelRatio();
+    const int width = static_cast<int>(static_cast<float>(browserWidth()) * ratio + 0.5f);
+    const int height = static_cast<int>(static_cast<float>(browserHeight()) * ratio + 0.5f);
+    if (width != GetScreenWidth() || height != GetScreenHeight() || ratio != kfgame::view::pixelScale) {
         SetWindowSize(width, height);
+        EM_ASM({
+            Module.canvas.style.width = window.innerWidth + 'px';
+            Module.canvas.style.height = window.innerHeight + 'px';
+        });
+        kfgame::view::pixelScale = ratio;
+        SetMouseScale(1 / ratio, 1 / ratio);  // the mouse arrives in canvas pixels
     }
 }
 #endif
@@ -50,7 +60,7 @@ int main() {
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);
 #endif
 #ifdef __EMSCRIPTEN__
-    const int width = browserWidth();
+    const int width = browserWidth();  // followBrowserSize() switches to real pixels
     const int height = browserHeight();
 #else
     const int width = 1100;
@@ -62,6 +72,9 @@ int main() {
 
     {
         // Scoped, so its textures are freed before the window closes.
+#ifdef __EMSCRIPTEN__
+        followBrowserSize();  // before the game loads its fonts at this scale
+#endif
         auto game = std::make_unique<kfgame::Game>(assetsDir());
 #ifdef __EMSCRIPTEN__
         // The browser owns the loop: it calls us once per animation frame.

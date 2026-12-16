@@ -3,6 +3,7 @@
 #include "LocalMatch.h"
 #include "OnlineMatch.h"
 #include "PlayerPanel.h"
+#include "Text.h"
 #include "Theme.h"
 #include "Web.h"
 
@@ -14,6 +15,7 @@
 #include <cctype>
 #include <cmath>
 #include <numbers>
+#include <utility>
 
 namespace kfgame {
 
@@ -24,6 +26,7 @@ using kfchess::PieceSnapshot;
 using kfchess::Position;
 using kfchess::State;
 using namespace theme;
+using text::Weight;
 
 // A frame longer than this (a hidden browser tab, a debugger stop) is cut
 // short, so pieces don't teleport to the end of their moves.
@@ -54,20 +57,38 @@ const PieceSnapshot* pieceOn(const GameSnapshot& snapshot, Position square) {
 
 const char* colorName(kfchess::Color color) { return color == kfchess::Color::White ? "White" : "Black"; }
 
-void drawCenteredText(const char* text, int y, int size, ::Color color) {
-    DrawText(text, (GetScreenWidth() - MeasureText(text, size)) / 2, y, size, color);
+// Shrinks the text if it would be wider than the window.
+void drawCenteredText(const char* text, float y, float size, ::Color color, Weight weight = Weight::Regular) {
+    const auto screenW = static_cast<float>(GetScreenWidth());
+    const float natural = text::width(text, size, weight);
+    if (natural > screenW - 24) {
+        size *= (screenW - 24) / natural;
+    }
+    text::draw(text, (screenW - text::width(text, size, weight)) / 2, y, size, color, weight);
+}
+
+void drawCenteredText(const char* text, int y, int size, ::Color color, Weight weight = Weight::Regular) {
+    drawCenteredText(text, static_cast<float>(y), static_cast<float>(size), color, weight);
 }
 
 float centeredX(float width) { return (static_cast<float>(GetScreenWidth()) - width) / 2; }
 
+// Set by a hovered button; frame() turns it into the hand cursor.
+bool pointerWanted = false;
+
 // Immediate-mode button: drawn every frame, true on the frame it is clicked.
-bool button(Rectangle area, const char* label, bool enabled = true) {
+// primary: gold, for the main action of a screen.
+bool button(Rectangle area, const char* label, bool enabled = true, float size = 19, bool primary = false) {
     const bool hover = enabled && CheckCollisionPointRec(GetMousePosition(), area);
-    DrawRectangleRounded(area, 0.3f, 8, !enabled ? kDivider : hover ? kFrameHighlight : kFrame);
-    const int size = 20;
-    DrawText(label, static_cast<int>(area.x + (area.width - static_cast<float>(MeasureText(label, size))) / 2),
-             static_cast<int>(area.y + (area.height - static_cast<float>(size)) / 2), size,
-             enabled ? kHeaderText : kTimeText);
+    pointerWanted = pointerWanted || hover;
+    const ::Color fill = !enabled ? kDivider
+                         : primary ? (hover ? ::Color{226, 184, 84, 255} : kGold)
+                         : hover   ? kFrameHighlight
+                                   : kFrame;
+    DrawRectangleRounded(area, 0.3f, 8, fill);
+    const ::Color ink = !enabled ? kTimeText : primary ? kGoldText : kHeaderText;
+    text::draw(label, area.x + (area.width - text::width(label, size, Weight::Bold)) / 2,
+               area.y + (area.height - size) / 2 - 1, size, ink, Weight::Bold);
     return hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 }
 
@@ -91,7 +112,8 @@ std::pair<Rectangle, Rectangle> buttonRow(const Rectangle& card) {
 
 }  // namespace
 
-Game::Game(const std::string& assetsDir) : sprites_(assetsDir + "pieces"), sounds_(assetsDir + "sounds/") {
+Game::Game(const std::string& assetsDir)
+    : fonts_(assetsDir + "fonts/"), sprites_(assetsDir + "pieces"), sounds_(assetsDir + "sounds/") {
     // A shared link (?room=K7QF) goes straight to that room.
     if (const std::string code = web::roomInAddress(); web::isRoomCode(code)) {
         startOnline(code, false);
@@ -148,6 +170,7 @@ void Game::frame() {
 
     BeginDrawing();
     ClearBackground(kBackground);
+    pointerWanted = false;
     drawBoard(layout, snapshot);
     drawPieces(layout, snapshot);
     drawPanels(layout);
@@ -180,7 +203,11 @@ void Game::frame() {
     }
 
     if (sounds_.muted()) {
-        DrawText("Muted (M)", 12, GetScreenHeight() - 26, 20, kLabel);
+        text::draw("Muted (M)", 12, static_cast<float>(GetScreenHeight()) - 28, 18, kLabel, Weight::Bold);
+    }
+    if (pointerWanted != pointerShown_) {
+        SetMouseCursor(pointerWanted ? MOUSE_CURSOR_POINTING_HAND : MOUSE_CURSOR_DEFAULT);
+        pointerShown_ = pointerWanted;
     }
     EndDrawing();
 }
@@ -272,23 +299,23 @@ void Game::drawBoard(const BoardLayout& layout, const GameSnapshot& snapshot) co
     }
 
     // Coordinates in the frame: letters for columns, numbers for rows (row 0 is "1").
-    const int fontSize = static_cast<int>(std::clamp(layout.cell / 5.0f, 10.0f, 16.0f));
+    const float fontSize = std::clamp(layout.cell / 5.0f, 10.0f, 16.0f);
     const float half = frame / 2;
-    const auto textY = [&](float centerY) { return static_cast<int>(centerY - static_cast<float>(fontSize) / 2); };
+    const auto textY = [&](float centerY) { return centerY - fontSize / 2 - 1; };
     for (int column = 0; column < layout.columns; ++column) {
         const char letter[2] = {static_cast<char>('a' + column), '\0'};
         const Rectangle square = layout.squareRect(Position{0, column});
-        const auto x = static_cast<int>(square.x + layout.cell / 2 - static_cast<float>(MeasureText(letter, fontSize)) / 2);
-        DrawText(letter, x, textY(layout.y - half), fontSize, kCoordinateText);
-        DrawText(letter, x, textY(layout.y + height + half), fontSize, kCoordinateText);
+        const float x = square.x + layout.cell / 2 - text::width(letter, fontSize, Weight::Bold) / 2;
+        text::draw(letter, x, textY(layout.y - half), fontSize, kCoordinateText, Weight::Bold);
+        text::draw(letter, x, textY(layout.y + height + half), fontSize, kCoordinateText, Weight::Bold);
     }
     for (int row = 0; row < layout.rows; ++row) {
         const char* number = TextFormat("%d", row + 1);
         const Rectangle square = layout.squareRect(Position{row, 0});
-        const int y = textY(square.y + layout.cell / 2);
-        const float w = static_cast<float>(MeasureText(number, fontSize));
-        DrawText(number, static_cast<int>(layout.x - half - w / 2), y, fontSize, kCoordinateText);
-        DrawText(number, static_cast<int>(layout.x + width + half - w / 2), y, fontSize, kCoordinateText);
+        const float y = textY(square.y + layout.cell / 2);
+        const float w = text::width(number, fontSize, Weight::Bold);
+        text::draw(number, layout.x - half - w / 2, y, fontSize, kCoordinateText, Weight::Bold);
+        text::draw(number, layout.x + width + half - w / 2, y, fontSize, kCoordinateText, Weight::Bold);
     }
 
     // Tint squares of pieces that are jumping or resting, and the selected one.
@@ -412,51 +439,71 @@ void Game::drawStatusLine(const BoardLayout& layout) const {
 }
 
 void Game::drawTitle() {
-    const int height = GetScreenHeight();
-    DrawRectangle(0, 0, GetScreenWidth(), height, Fade(kBackground, 0.88f));
+    const auto screenW = static_cast<float>(GetScreenWidth());
+    const auto screenH = static_cast<float>(GetScreenHeight());
+    DrawRectangle(0, 0, GetScreenWidth(), GetScreenHeight(), Fade(kBackground, 0.9f));
 
-    // Shrink the text when the window is narrower than the longest line.
-    const char* longest = "Real-time chess: no turns, every piece can move at any moment.";
-    const float fit = std::min(1.0f, static_cast<float>(GetScreenWidth() - 40) /
-                                         static_cast<float>(MeasureText(longest, 20)));
-    auto size = [fit](int base) { return std::max(10, static_cast<int>(static_cast<float>(base) * fit)); };
-    auto step = [fit](int base) { return static_cast<int>(static_cast<float>(base) * fit); };
+    // Designed at 520 x 540 and scaled down to fit a small window or a phone.
+    constexpr float kDesignW = 520;
+    constexpr float kDesignH = 540;
+    const float f = std::min({1.0f, (screenW - 24) / kDesignW, (screenH - 24) / kDesignH});
+    const Rectangle card{(screenW - kDesignW * f) / 2, (screenH - kDesignH * f) / 2, kDesignW * f, kDesignH * f};
+    DrawRectangleRounded(Rectangle{card.x, card.y + 6 * f, card.width, card.height}, 0.06f, 8, Fade(kFrame, 0.18f));
+    DrawRectangleRounded(card, 0.06f, 8, kCard);
+    DrawRectangleRoundedLinesEx(card, 0.06f, 8, 2, kCardBorder);
 
-    int y = height / 2 - step(230);
-    drawCenteredText("KF Chess", y, size(60), kFrame);
-    y += step(76);
-    drawCenteredText(longest, y, size(20), kLabel);
-    y += step(44);
-    drawCenteredText("Left click a piece, then a square: move", y, size(20), kMoveText);
-    y += step(30);
-    drawCenteredText("Right click a piece: jump (dodges an attack)", y, size(20), kMoveText);
-    y += step(30);
-    drawCenteredText("After moving or jumping, a piece rests before it can act again", y, size(20), kMoveText);
-    y += step(30);
-    drawCenteredText("Capture the enemy king to win.   M: mute", y, size(20), kMoveText);
-    y += step(50);
+    const float left = card.x + 40 * f;
+    const float inner = card.width - 80 * f;
+    float y = card.y + 36 * f;
+    drawCenteredText("KF Chess", y, 64 * f, kFrame, Weight::Bold);
+    y += 78 * f;
+    drawCenteredText("Real-time chess. No turns: every piece can move at any moment.", y, 17 * f, kLabel);
+    y += 40 * f;
+    DrawRectangleRec(Rectangle{left, y, inner, 2 * f}, kDivider);
+    y += 22 * f;
 
-    const float width = std::min(320.0f, static_cast<float>(GetScreenWidth()) - 40);
+    // How to play: a key on the left, what it does on the right.
+    static constexpr std::pair<const char*, const char*> kRules[] = {
+        {"Left click", "Select a piece, then click its square"},
+        {"Right click", "Jump in place: dodges an attack"},
+        {"Rest", "After acting, a piece waits a moment"},
+        {"Win", "Capture the enemy king"},
+    };
+    const float keyW = 116 * f;
+    for (const auto& [key, rule] : kRules) {
+        const Rectangle pill{left, y, keyW, 30 * f};
+        DrawRectangleRounded(pill, 0.5f, 8, kCapturedBox);
+        const float keySize = 15 * f;
+        text::draw(key, pill.x + (pill.width - text::width(key, keySize, Weight::Bold)) / 2,
+                   pill.y + (pill.height - keySize) / 2 - 1 * f, keySize, kFrame, Weight::Bold);
+        const float ruleSize = 17 * f;
+        text::draw(rule, left + keyW + 16 * f, pill.y + (pill.height - ruleSize) / 2 - 1 * f, ruleSize, kMoveText);
+        y += 42 * f;
+    }
+    y += 14 * f;
+
     const bool online = web::onlineAvailable();
-    if (button(Rectangle{centeredX(width), static_cast<float>(y), width, 44}, "Play on this computer") ||
+    const float buttonH = 50 * f;
+    if (button(Rectangle{left, y, inner, buttonH}, "Play on this computer", true, 20 * f, true) ||
         IsKeyPressed(KEY_ENTER)) {
         startLocal();
         return;
     }
-    y += 56;
-    if (button(Rectangle{centeredX(width), static_cast<float>(y), width, 44}, "Create an online room", online)) {
+    y += buttonH + 12 * f;
+    const float half = (inner - 12 * f) / 2;
+    if (button(Rectangle{left, y, half, buttonH}, "Create a room", online, 18 * f)) {
         startOnline(web::newRoomCode(), true);
         return;
     }
-    y += 56;
-    if (button(Rectangle{centeredX(width), static_cast<float>(y), width, 44}, "Join a room", online)) {
+    if (button(Rectangle{left + half + 12 * f, y, half, buttonH}, "Join a room", online, 18 * f)) {
         typedCode_.clear();
         screen_ = Screen::JoinRoom;
         return;
     }
-    if (!online) {
-        drawCenteredText("Online play is in the browser version", y + 56, 18, kTimeText);
-    }
+    y += buttonH + 22 * f;
+    drawCenteredText(online ? "Rooms: send a friend the link and play online.   M: sound on/off"
+                            : "Online play is in the browser version.   M: sound on/off",
+                     y, 14 * f, kLabel);
 }
 
 void Game::drawJoinRoom() {
@@ -472,14 +519,14 @@ void Game::drawJoinRoom() {
 
     const Rectangle card = drawCard(440, 270);
     const int top = static_cast<int>(card.y);
-    drawCenteredText("Join a room", top + 24, 36, kFrame);
+    drawCenteredText("Join a room", top + 24, 34, kFrame, Weight::Bold);
     drawCenteredText("Type the code your opponent sent you", top + 74, 20, kLabel);
 
     const Rectangle box{centeredX(200), card.y + 108, 200, 60};
     DrawRectangleRounded(box, 0.2f, 8, kRowStripe);
     DrawRectangleRoundedLinesEx(box, 0.2f, 8, 2, kCardBorder);
     const bool caret = typedCode_.size() < 4 && std::fmod(GetTime(), 1.0) < 0.5;
-    drawCenteredText(TextFormat("%s%s", typedCode_.c_str(), caret ? "_" : ""), static_cast<int>(box.y) + 12, 40,
+    drawCenteredText(TextFormat("%s%s", typedCode_.c_str(), caret ? "_" : ""), box.y + 10, 38.0f,
                      kMoveText);
 
     const auto [join, back] = buttonRow(card);
@@ -495,7 +542,7 @@ void Game::drawWaiting() {
     const Rectangle card = drawCard(560, 300);
     const int top = static_cast<int>(card.y);
     const std::string& code = online_->roomCode();
-    drawCenteredText(TextFormat("Room %s", code.c_str()), top + 24, 40, kFrame);
+    drawCenteredText(TextFormat("Room %s", code.c_str()), top + 24, 38, kFrame, Weight::Bold);
 
     if (online_->status() == OnlineMatch::Status::Connecting) {
         drawCenteredText("Connecting...", top + 110, 22, kLabel);
@@ -532,7 +579,7 @@ void Game::drawGameOver(const GameSnapshot& snapshot) {
 
     const Rectangle card = drawCard(460, 270);
     const int top = static_cast<int>(card.y);
-    drawCenteredText(title, top + 24, 50, kFrame);
+    drawCenteredText(title, top + 24, 46, kFrame, Weight::Bold);
     if (outcome.reason == "disconnect") {
         const char* why = !player ? (outcome.winner == kfchess::Color::White ? "Black left the game"
                                                                               : "White left the game")
@@ -579,12 +626,12 @@ void Game::drawProblem(const char* title, const char* detail, const char* retryL
     const int top = static_cast<int>(card.y);
     // Smaller text on a narrow card, so each line fits.
     auto fit = [&card](const char* text, int size) {
-        while (size > 12 && static_cast<float>(MeasureText(text, size)) > card.width - 24) {
+        while (size > 12 && text::width(text, static_cast<float>(size)) > card.width - 24) {
             --size;
         }
         return size;
     };
-    drawCenteredText(title, top + 28, fit(title, 36), kFrame);
+    drawCenteredText(title, top + 28, fit(title, 34), kFrame, Weight::Bold);
     drawCenteredText(detail, top + 84, fit(detail, 20), kLabel);
 
     const auto [retry, menu] = buttonRow(card);

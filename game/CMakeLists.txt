@@ -27,6 +27,7 @@ add_executable(kfchess_game
     src/PlayerPanel.cpp
     src/Sounds.cpp
     src/SpriteLibrary.cpp
+    src/Text.cpp
     src/WebSocketClient.cpp
     src/Web.cpp
     src/main.cpp

@@ -1,5 +1,6 @@
 #include "PlayerPanel.h"
 
+#include "Text.h"
 #include "Theme.h"
 
 #include <algorithm>
@@ -20,12 +21,14 @@ constexpr int kIconRows = 2;
 constexpr float kIconGap = 4;
 constexpr float kRoundness = 0.06f;
 
-void drawTextAt(const char* text, float x, float y, int size, ::Color color) {
-    DrawText(text, static_cast<int>(x), static_cast<int>(y), size, color);
+using text::Weight;
+
+void drawTextAt(const char* text, float x, float y, float size, ::Color color, Weight weight = Weight::Regular) {
+    text::draw(text, x, y, size, color, weight);
 }
 
-void drawCentered(const char* text, float centerX, float y, int size, ::Color color) {
-    drawTextAt(text, centerX - static_cast<float>(MeasureText(text, size)) / 2, y, size, color);
+void drawCentered(const char* text, float centerX, float y, float size, ::Color color) {
+    drawTextAt(text, centerX - text::width(text, size) / 2, y, size, color);
 }
 
 void drawHeader(Rectangle area, kfchess::Color player, int score) {
@@ -34,11 +37,11 @@ void drawHeader(Rectangle area, kfchess::Color player, int score) {
     const Vector2 disc{area.x + kPadding + 11, area.y + kHeaderHeight / 2};
     DrawCircleV(disc, 11, white ? ::Color{250, 246, 238, 255} : ::Color{28, 22, 18, 255});
     DrawCircleLinesV(disc, 11, white ? ::Color{190, 170, 145, 255} : ::Color{120, 96, 76, 255});
-    drawTextAt(white ? "White" : "Black", area.x + kPadding + 32, area.y + 19, 20, theme::kHeaderText);
+    drawTextAt(white ? "White" : "Black", area.x + kPadding + 32, area.y + 17, 21, theme::kHeaderText, Weight::Bold);
 
     const char* scoreText = TextFormat("%d", score);
-    const float scoreWidth = static_cast<float>(MeasureText(scoreText, 20));
-    drawTextAt(scoreText, area.x + area.width - kPadding - scoreWidth, area.y + 19, 20, theme::kGold);
+    const float scoreWidth = text::width(scoreText, 21, Weight::Bold);
+    drawTextAt(scoreText, area.x + area.width - kPadding - scoreWidth, area.y + 17, 21, theme::kGold, Weight::Bold);
 }
 
 // Returns the height used.
@@ -48,11 +51,11 @@ float drawCaptured(const std::vector<PieceType>& captured, kfchess::Color captur
     const float step = icon + kIconGap;
     const float height = 30 + kIconRows * step + 6;
     DrawRectangleRounded(Rectangle{x, y, width, height}, 0.15f, 6, theme::kCapturedBox);
-    drawTextAt("Captured", x + 10, y + 8, 10, theme::kLabel);
+    drawTextAt("Captured", x + 10, y + 6, 12, theme::kLabel, Weight::Bold);
 
     const float top = y + 26;
     if (captured.empty()) {
-        drawCentered("Nothing yet", x + width / 2, top + step / 2, 10, theme::kTimeText);
+        drawCentered("Nothing yet", x + width / 2, top + step / 2 - 2, 13, theme::kTimeText);
         return height;
     }
     const auto shown = std::min<std::size_t>(captured.size(), kIconsPerRow * kIconRows);
@@ -71,13 +74,13 @@ float drawCaptured(const std::vector<PieceType>& captured, kfchess::Color captur
 void drawMoves(const std::vector<kfchess::MoveRecord>& moves, Rectangle area) {
     const float timeX = area.x + kPadding;
     const float moveX = area.x + area.width / 2 - 4;
-    drawTextAt("Time", timeX, area.y + 8, 10, theme::kLabel);
-    drawTextAt("Move", moveX, area.y + 8, 10, theme::kLabel);
+    drawTextAt("Time", timeX, area.y + 6, 12, theme::kLabel, Weight::Bold);
+    drawTextAt("Move", moveX, area.y + 6, 12, theme::kLabel, Weight::Bold);
     DrawRectangleRec(Rectangle{area.x + kPadding, area.y + 24, area.width - 2 * kPadding, 1}, theme::kDivider);
 
     const float top = area.y + 26;
     if (moves.empty()) {
-        drawCentered("No moves yet", area.x + area.width / 2, top + 14, 10, theme::kTimeText);
+        drawCentered("No moves yet", area.x + area.width / 2, top + 12, 13, theme::kTimeText);
         return;
     }
     // The latest moves that fit, oldest at the top.
@@ -89,9 +92,9 @@ void drawMoves(const std::vector<kfchess::MoveRecord>& moves, Rectangle area) {
             DrawRectangleRec(Rectangle{area.x, rowY, area.width, kRowHeight}, theme::kRowStripe);
         }
         const kfchess::MoveRecord& move = moves[i];
-        drawTextAt(kfchess::formatClock(move.timeMs).c_str(), timeX, rowY + 9, 10, theme::kTimeText);
+        drawTextAt(kfchess::formatClock(move.timeMs).c_str(), timeX, rowY + 7, 13, theme::kTimeText);
         const std::string text = move.from.toString() + " -> " + move.to.toString();
-        drawTextAt(text.c_str(), moveX, rowY + 4, 20, theme::kMoveText);
+        drawTextAt(text.c_str(), moveX, rowY + 4, 18, theme::kMoveText);
     }
 }
 
@@ -131,19 +134,19 @@ void drawPlayerStrip(Rectangle area, kfchess::Color player, const kfchess::GameL
     DrawCircleLinesV(disc, 9, white ? ::Color{190, 170, 145, 255} : ::Color{120, 96, 76, 255});
     float x = area.x + kPadding + 26;
     const char* name = white ? "White" : "Black";
-    drawTextAt(name, x, textY, 20, theme::kHeaderText);
-    x += static_cast<float>(MeasureText(name, 20)) + 12;
+    drawTextAt(name, x, textY, 20, theme::kHeaderText, Weight::Bold);
+    x += text::width(name, 20, Weight::Bold) + 12;
     const char* score = TextFormat("%d", log.score(player));
-    drawTextAt(score, x, textY, 20, theme::kGold);
-    x += static_cast<float>(MeasureText(score, 20)) + 16;
+    drawTextAt(score, x, textY, 20, theme::kGold, Weight::Bold);
+    x += text::width(score, 20, Weight::Bold) + 16;
 
     // The last move on the right, then as many captured pieces as fit between.
     float right = area.x + area.width - kPadding;
     const auto& moves = log.moves(player);
     if (!moves.empty()) {
         const std::string text = moves.back().from.toString() + " -> " + moves.back().to.toString();
-        right -= static_cast<float>(MeasureText(text.c_str(), 20));
-        drawTextAt(text.c_str(), right, textY, 20, theme::kHeaderText);
+        right -= text::width(text.c_str(), 18);
+        drawTextAt(text.c_str(), right, textY + 1, 18, theme::kHeaderText);
         right -= 12;
     }
     const float icon = area.height - 16;

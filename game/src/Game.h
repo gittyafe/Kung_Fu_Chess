@@ -4,6 +4,7 @@
 #include "Match.h"
 #include "Sounds.h"
 #include "SpriteLibrary.h"
+#include "Text.h"
 
 #include "kfchess/model/Position.h"
 
@@ -60,6 +61,7 @@ private:
     // retryLabel: a second button that reconnects ("Try again", "Create it"); nullptr for none.
     void drawProblem(const char* title, const char* detail, const char* retryLabel, bool retryCreates);
 
+    text::Fonts fonts_;
     SpriteLibrary sprites_;
     Sounds sounds_;
     Screen screen_ = Screen::Title;
@@ -68,6 +70,7 @@ private:
     std::optional<kfchess::Position> selected_;
     std::string typedCode_;
     double copiedAt_ = -10;  // when "Copy link" was last clicked
+    bool pointerShown_ = false;  // the hand cursor, over a button
 
     // What the screen already reacted to, so each sound plays once.
     int gameSeen_ = 0;

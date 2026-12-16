@@ -21,6 +21,7 @@ FetchContent_MakeAvailable(raylib)
 
 add_executable(kfchess_game
     src/BoardLayout.cpp
+    src/DemoGame.cpp
     src/Game.cpp
     src/LocalMatch.cpp
     src/OnlineMatch.cpp

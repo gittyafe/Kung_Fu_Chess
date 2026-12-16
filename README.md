@@ -11,7 +11,7 @@ It is a rewrite of an earlier Java version of the game.
 
 **Play:** https://play.kf-chess.workers.dev (on one computer, or create a room and send the link).
 
-> 🚧 Work in progress. See [PLAN.md](PLAN.md) for the roadmap.
+> 🚧 Work in progress.
 
 ## How to play
 

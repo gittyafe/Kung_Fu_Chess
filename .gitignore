@@ -23,3 +23,6 @@ worker/.wrangler/
 worker/public/
 worker/src/wasm/
 worker/worker-configuration.d.ts
+
+# Personal work plan (kept locally only)
+PLAN.md

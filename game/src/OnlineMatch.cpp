@@ -29,7 +29,8 @@ void OnlineMatch::update(double frameMs) {
             handle(*message);
         }
     }
-    const bool refused = status_ == Status::RoomFull || status_ == Status::RoomTaken || status_ == Status::NoSuchRoom;
+    const bool refused = status_ == Status::RoomFull || status_ == Status::RoomTaken ||
+                         status_ == Status::NoSuchRoom || status_ == Status::RoomClosed;
     if (socket_.status() == WebSocketClient::Status::Closed && !refused) {
         status_ = Status::Disconnected;
     }
@@ -74,6 +75,8 @@ void OnlineMatch::handle(const net::ServerMessage& message) {
                    [&](const net::RoomFull&) { status_ = Status::RoomFull; },
                    [&](const net::RoomTaken&) { status_ = Status::RoomTaken; },
                    [&](const net::NoSuchRoom&) { status_ = Status::NoSuchRoom; },
+                   [&](const net::Watching&) { watching_ = true; },
+                   [&](const net::RoomClosed&) { status_ = Status::RoomClosed; },
                },
                message);
 }
@@ -104,7 +107,7 @@ void OnlineMatch::jump(kfchess::Position square) {
 }
 
 void OnlineMatch::playAgain() {
-    if (status_ == Status::Over && !opponentGone_) {
+    if (status_ == Status::Over && !opponentGone_ && !watching_) {
         rematchRequested_ = true;
         socket_.send(net::encode(net::ClientMessage{net::RematchCommand{}}));
     }

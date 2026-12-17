@@ -23,7 +23,7 @@ std::string signature(const GameSnapshot& snapshot) {
 
 }  // namespace
 
-std::variant<Color, OnlineRoom::JoinError> OnlineRoom::join(Intent intent) {
+std::variant<OnlineRoom::PeerId, OnlineRoom::JoinError> OnlineRoom::join(Intent intent) {
     if (intent == Intent::Create) {
         if (!isEmpty()) {
             return JoinError::Taken;
@@ -41,7 +41,18 @@ std::variant<Color, OnlineRoom::JoinError> OnlineRoom::join(Intent intent) {
         }
     }
     if (!free) {
-        return JoinError::Full;
+        // Both seats are taken, so the game has started: watch it.
+        if (spectators_.size() >= kMaxSpectators) {
+            return JoinError::Full;
+        }
+        const PeerId id = nextSpectator_++;
+        spectators_.push_back(id);
+        send(id, Watching{});
+        sendGameTo(id);
+        if (phase_ == Phase::Over && result_) {
+            send(id, *result_);
+        }
+        return id;
     }
     const Color color = *free;
     seat(color).connected = true;
@@ -54,11 +65,11 @@ std::variant<Color, OnlineRoom::JoinError> OnlineRoom::join(Intent intent) {
         } else {
             send(color, Waiting{});
         }
-        return color;
+        return peerOf(color);
     }
 
     // Coming back to a game in progress, or to one that just ended.
-    sendGameTo(color);
+    sendGameTo(peerOf(color));
     if (phase_ == Phase::Playing && absent_ == color) {
         graceLeftMs_.reset();
         absent_.reset();
@@ -67,7 +78,7 @@ std::variant<Color, OnlineRoom::JoinError> OnlineRoom::join(Intent intent) {
     if (phase_ == Phase::Over && result_) {
         send(color, *result_);
     }
-    return color;
+    return peerOf(color);
 }
 
 ServerMessage OnlineRoom::errorMessage(JoinError error) {
@@ -79,13 +90,25 @@ ServerMessage OnlineRoom::errorMessage(JoinError error) {
     return RoomFull{};
 }
 
-void OnlineRoom::leave(Color color) {
+void OnlineRoom::leave(PeerId peer) {
+    if (const auto it = std::find(spectators_.begin(), spectators_.end(), peer); it != spectators_.end()) {
+        spectators_.erase(it);
+        return;
+    }
+    if (peer != kWhite && peer != kBlack) {
+        return;
+    }
+    const Color color = peer == kWhite ? Color::White : Color::Black;
     if (!seat(color).connected) {
         return;
     }
     seat(color) = Seat{};
     const Color other = opposite(color);
     if (!seat(other).connected) {
+        if (!spectators_.empty()) {
+            send(std::nullopt, RoomClosed{});
+            spectators_.clear();
+        }
         return;
     }
     if (phase_ == Phase::Playing) {
@@ -98,7 +121,15 @@ void OnlineRoom::leave(Color color) {
     }
 }
 
-void OnlineRoom::receive(Color color, std::string_view json) {
+void OnlineRoom::receive(PeerId peer, std::string_view json) {
+    if (std::find(spectators_.begin(), spectators_.end(), peer) != spectators_.end()) {
+        send(peer, Rejected{"spectator"});
+        return;
+    }
+    if (peer != kWhite && peer != kBlack) {
+        return;
+    }
+    const Color color = peer == kWhite ? Color::White : Color::Black;
     if (!seat(color).connected) {
         return;
     }
@@ -184,6 +215,7 @@ std::vector<OnlineRoom::Outgoing> OnlineRoom::takeOutbox() { return std::exchang
 void OnlineRoom::reset() {
     phase_ = Phase::Waiting;
     seats_ = {};
+    spectators_.clear();
     engine_.reset();
     history_.clear();
     result_.reset();
@@ -229,15 +261,15 @@ void OnlineRoom::sendState(bool onlyIfChanged) {
     send(std::nullopt, StateUpdate{std::move(snapshot)});
 }
 
-void OnlineRoom::sendGameTo(Color color) {
-    send(color, Start{});
+void OnlineRoom::sendGameTo(PeerId peer) {
+    send(peer, Start{});
     for (const std::string& event : history_) {
-        outbox_.push_back({color, event});
+        outbox_.push_back({peer, event});
     }
-    send(color, StateUpdate{engine_->snapshot()});
+    send(peer, StateUpdate{engine_->snapshot()});
 }
 
-void OnlineRoom::send(std::optional<Color> to, const ServerMessage& message) {
+void OnlineRoom::send(std::optional<PeerId> to, const ServerMessage& message) {
     outbox_.push_back({to, encode(message)});
 }
 

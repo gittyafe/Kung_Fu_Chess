@@ -14,7 +14,7 @@ namespace kfgame {
 // latest state and moves the timers on between updates so animation stays smooth.
 class OnlineMatch : public Match {
 public:
-    enum class Status { Connecting, Waiting, Playing, Over, RoomFull, RoomTaken, NoSuchRoom, Disconnected };
+    enum class Status { Connecting, Waiting, Playing, Over, RoomFull, RoomTaken, NoSuchRoom, RoomClosed, Disconnected };
 
     // create: open a new room with this code; otherwise join an existing one.
     OnlineMatch(std::string roomCode, bool create);
@@ -23,7 +23,7 @@ public:
     kfchess::GameSnapshot snapshot() const override;
     const kfchess::GameLog& log() const override { return log_; }
     std::optional<kfchess::Color> player() const override { return color_; }
-    bool acceptsMoves() const override { return status_ == Status::Playing; }
+    bool acceptsMoves() const override { return status_ == Status::Playing && !watching_; }
     std::optional<Outcome> outcome() const override { return outcome_; }
     int gameNumber() const override { return gameNumber_; }
 
@@ -32,6 +32,7 @@ public:
     void playAgain() override;
 
     Status status() const { return status_; }
+    bool watching() const { return watching_; }  // a spectator: both seats were taken
     const std::string& roomCode() const { return roomCode_; }
     // Seconds the opponent has left to reconnect, while they are away mid-game.
     std::optional<int> opponentAwaySeconds() const;
@@ -46,6 +47,7 @@ private:
     WebSocketClient socket_;
     Status status_ = Status::Connecting;
     std::optional<kfchess::Color> color_;
+    bool watching_ = false;
     kfchess::GameSnapshot state_;
     double nowMs_ = 0;        // this client's clock
     double stateAtMs_ = 0;    // when state_ arrived, on that clock

@@ -20,5 +20,6 @@ void copyText(const std::string& text);
 // Room codes: 4 characters without look-alikes (no I, O, 0 or 1).
 std::string newRoomCode();
 bool isRoomCodeChar(char c);
+bool isRoomCode(std::string_view code);  // four characters from the code alphabet
 
 }  // namespace kfgame::web

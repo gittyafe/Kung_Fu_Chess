@@ -57,10 +57,12 @@ struct Rejected {
 struct RoomFull {};
 struct RoomTaken {};   // creating a room whose code is already in use
 struct NoSuchRoom {};  // joining a room nobody created (or that ended)
+struct Watching {};    // welcome for a spectator: both seats are taken
+struct RoomClosed {};  // both players left; spectators have nothing more to watch
 
 using ServerMessage = std::variant<Welcome, Waiting, Start, StateUpdate, MoveEvent, CaptureEvent,
                                    GameOver, OpponentLeft, OpponentBack, RematchOffer, Rejected,
-                                   RoomFull, RoomTaken, NoSuchRoom>;
+                                   RoomFull, RoomTaken, NoSuchRoom, Watching, RoomClosed>;
 
 std::string encode(const ClientMessage& message);
 std::string encode(const ServerMessage& message);

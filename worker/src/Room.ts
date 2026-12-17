@@ -1,12 +1,13 @@
 import { DurableObject } from "cloudflare:workers";
 import { loadEngine, type Engine } from "./engine";
 
-// One online game. The rules, seats, disconnect timer and messages are all
-// in C++ (kfchess::net::OnlineRoom); this class only moves bytes and time:
-// sockets in and out, and a timer for the next thing the game has to do.
+// One online game. The rules, seats, spectators, disconnect timer and
+// messages are all in C++ (kfchess::net::OnlineRoom); this class only moves
+// bytes and time: sockets in and out, and a timer for the next thing the
+// game has to do.
 
 interface Outgoing {
-  to: "all" | "white" | "black";
+  to: "all" | number; // a peer id: 0 White, 1 Black, 2 and up a spectator
   msg: unknown;
 }
 
@@ -15,7 +16,7 @@ const MAX_MESSAGE_LENGTH = 1000;
 export class Room extends DurableObject<Env> {
   private engine?: Engine;
   private handle = 0; // 0: no game state yet
-  private sockets: [WebSocket | null, WebSocket | null] = [null, null];
+  private sockets = new Map<number, WebSocket>(); // by peer id
   private lastAdvance = 0;
   private timer?: ReturnType<typeof setTimeout>;
 
@@ -34,38 +35,48 @@ export class Room extends DurableObject<Env> {
     this.catchUp();
     // /ws/K7QF?create opens a new room; without it, only an existing one can be joined.
     const create = new URL(request.url).searchParams.has("create");
-    const seat = this.engine.join(this.handle, create);
-    if (seat < 0) {
+    const peer = this.engine.join(this.handle, create);
+    if (peer < 0) {
       server.send(this.engine.joinError());
       server.close(4000, "Not joined");
       this.dropIfEmpty();
       return new Response(null, { status: 101, webSocket: client });
     }
 
-    this.sockets[seat] = server;
+    this.sockets.set(peer, server);
     server.addEventListener("message", (event) => {
       if (typeof event.data !== "string" || event.data.length > MAX_MESSAGE_LENGTH) return;
+      if (this.sockets.get(peer) !== server) return;
       this.catchUp();
-      this.engine!.receive(this.handle, seat, event.data);
+      this.engine!.receive(this.handle, peer, event.data);
       this.flush();
     });
-    server.addEventListener("close", () => this.disconnect(seat, server));
-    server.addEventListener("error", () => this.disconnect(seat, server));
+    server.addEventListener("close", () => this.disconnect(peer, server));
+    server.addEventListener("error", () => this.disconnect(peer, server));
     this.flush();
     return new Response(null, { status: 101, webSocket: client });
   }
 
-  private disconnect(seat: number, socket: WebSocket): void {
-    if (this.sockets[seat] !== socket) return; // an old socket of a seat that was taken again
-    this.sockets[seat] = null;
+  private disconnect(peer: number, socket: WebSocket): void {
+    if (this.sockets.get(peer) !== socket) return; // an old socket of a seat that was taken again
+    this.sockets.delete(peer);
     this.catchUp();
-    this.engine!.leave(this.handle, seat);
-    if (!this.dropIfEmpty()) this.flush();
+    this.engine!.leave(this.handle, peer);
+    this.flush();
+    this.dropIfEmpty();
   }
 
-  // Nobody left to play: drop the game, so the code is free again.
+  // No players left: close the spectators and drop the game, so the code is free again.
   private dropIfEmpty(): boolean {
-    if (this.sockets.some((s) => s !== null)) return false;
+    if (this.handle === 0 || !this.engine!.isEmpty(this.handle)) return false;
+    for (const socket of this.sockets.values()) {
+      try {
+        socket.close(1000, "Room closed");
+      } catch {
+        // Already closing.
+      }
+    }
+    this.sockets.clear();
     this.cancelTimer();
     this.engine!.freeRoom(this.handle);
     this.handle = 0;
@@ -90,8 +101,8 @@ export class Room extends DurableObject<Env> {
     const outbox = JSON.parse(this.engine!.takeOutbox(this.handle)) as Outgoing[];
     for (const { to, msg } of outbox) {
       const text = JSON.stringify(msg);
-      this.sockets.forEach((socket, seat) => {
-        if (socket && (to === "all" || to === (seat === 0 ? "white" : "black"))) {
+      this.sockets.forEach((socket, peer) => {
+        if (to === "all" || to === peer) {
           try {
             socket.send(text);
           } catch {

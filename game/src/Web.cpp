@@ -1,5 +1,6 @@
 #include "Web.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <random>
 #include <string_view>
@@ -81,5 +82,9 @@ std::string newRoomCode() {
 }
 
 bool isRoomCodeChar(char c) { return kCodeChars.find(c) != std::string_view::npos; }
+
+bool isRoomCode(std::string_view code) {
+    return code.size() == 4 && std::all_of(code.begin(), code.end(), isRoomCodeChar);
+}
 
 }  // namespace kfgame::web

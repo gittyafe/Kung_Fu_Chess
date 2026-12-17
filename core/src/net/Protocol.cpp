@@ -157,6 +157,8 @@ json toJson(const ServerMessage& message) {
             [](const RoomFull&) -> json { return {{"type", "room_full"}}; },
             [](const RoomTaken&) -> json { return {{"type", "room_taken"}}; },
             [](const NoSuchRoom&) -> json { return {{"type", "no_such_room"}}; },
+            [](const Watching&) -> json { return {{"type", "watching"}}; },
+            [](const RoomClosed&) -> json { return {{"type", "room_closed"}}; },
         },
         message);
 }
@@ -250,6 +252,10 @@ std::optional<ServerMessage> parseServerMessage(std::string_view text) {
         return RoomTaken{};
     } else if (*type == "no_such_room") {
         return NoSuchRoom{};
+    } else if (*type == "watching") {
+        return Watching{};
+    } else if (*type == "room_closed") {
+        return RoomClosed{};
     }
     return std::nullopt;
 }

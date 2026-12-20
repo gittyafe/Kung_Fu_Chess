@@ -13,12 +13,26 @@ interface Outgoing {
 
 const MAX_MESSAGE_LENGTH = 1000;
 
+// Where the room gets time from. Tests swap in one they move by hand.
+export interface Clock {
+  now(): number;
+  setTimer(callback: () => void, ms: number): unknown;
+  clearTimer(timer: unknown): void;
+}
+
+export const realClock: Clock = {
+  now: () => Date.now(),
+  setTimer: (callback, ms) => setTimeout(callback, ms),
+  clearTimer: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
+};
+
 export class Room extends DurableObject<Env> {
+  clock: Clock = realClock;
   private engine?: Engine;
   private handle = 0; // 0: no game state yet
   private sockets = new Map<number, WebSocket>(); // by peer id
   private lastAdvance = 0;
-  private timer?: ReturnType<typeof setTimeout>;
+  private timer?: unknown;
 
   async fetch(request: Request): Promise<Response> {
     if (request.headers.get("Upgrade") !== "websocket") {
@@ -27,7 +41,7 @@ export class Room extends DurableObject<Env> {
     this.engine ??= await loadEngine();
     if (this.handle === 0) {
       this.handle = this.engine.newRoom();
-      this.lastAdvance = Date.now();
+      this.lastAdvance = this.clock.now();
     }
 
     const { 0: client, 1: server } = new WebSocketPair();
@@ -84,13 +98,13 @@ export class Room extends DurableObject<Env> {
   }
 
   private cancelTimer(): void {
-    if (this.timer !== undefined) clearTimeout(this.timer);
+    if (this.timer !== undefined) this.clock.clearTimer(this.timer);
     this.timer = undefined;
   }
 
   // Lets the game catch up with the real time that passed since the last call.
   private catchUp(): void {
-    const now = Date.now();
+    const now = this.clock.now();
     const ms = now - this.lastAdvance;
     this.lastAdvance = now;
     if (ms > 0) this.engine!.advance(this.handle, ms);
@@ -115,7 +129,7 @@ export class Room extends DurableObject<Env> {
     this.cancelTimer();
     const next = this.engine!.nextEventMs(this.handle);
     if (next >= 0) {
-      this.timer = setTimeout(() => {
+      this.timer = this.clock.setTimer(() => {
         this.timer = undefined;
         this.catchUp();
         this.flush();

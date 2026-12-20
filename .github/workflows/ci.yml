@@ -60,6 +60,11 @@ jobs:
         working-directory: worker
         run: npm ci && npm run check
 
+      # Real WebSockets through the Worker, the Durable Object and the WASM engine.
+      - name: Integration tests
+        working-directory: worker
+        run: npm test
+
       # The site and the room engine; the artifact keeps their paths under worker/.
       - uses: actions/upload-artifact@v7
         with:

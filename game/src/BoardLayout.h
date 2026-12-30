@@ -19,12 +19,19 @@ struct BoardLayout {
     bool flipped = false;  // turned around for Black, so each player has their pieces at the bottom
     bool compact = false;  // narrow or tall window: player strips above and below instead of side panels
 
+    static constexpr float kMaxFrame = 24;
     static constexpr float kStripHeight = 48;
     static constexpr float kStripGap = 10;  // between a strip and the board's frame
 
     static BoardLayout fit(int windowWidth, int windowHeight, int columns, int rows, bool flipped = false);
 
-    float size() const { return cell * static_cast<float>(columns); }
+    // How wide a side panel is, beside the board of a window this wide.
+    static float panelWidth(float windowWidth);
+
+    float width() const { return cell * static_cast<float>(columns); }
+    float height() const { return cell * static_cast<float>(rows); }
+    float frame() const;  // thickness of the wooden frame around the squares
+    Rectangle outerRect() const;  // the board with its frame
     Rectangle squareRect(kfchess::Position square) const;
 
     // The top-left corner of a square, with fractional squares allowed

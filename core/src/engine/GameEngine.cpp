@@ -1,20 +1,11 @@
 #include "kfchess/engine/GameEngine.h"
 
 #include "kfchess/rules/MotionValidity.h"
+#include "kfchess/rules/MoveGeometry.h"
 
 #include <algorithm>
-#include <cstdlib>
 
 namespace kfchess {
-
-namespace {
-
-// Kings move diagonally in one step, so distance is the larger of the two axes.
-int distanceInCells(Position from, Position to) {
-    return std::max(std::abs(to.row - from.row), std::abs(to.column - from.column));
-}
-
-}  // namespace
 
 MoveResult GameEngine::requestMove(Position from, Position to) {
     Piece* piece = board_.pieceAt(from);
@@ -147,11 +138,7 @@ void GameEngine::capture(Piece& victim, Color capturedBy) {
 }
 
 void GameEngine::promoteIfNeeded(Piece& piece) {
-    if (piece.type() != PieceType::Pawn) {
-        return;
-    }
-    const int lastRow = piece.color() == Color::White ? 0 : board_.height() - 1;
-    if (piece.square()->row == lastRow) {
+    if (piece.type() == PieceType::Pawn && piece.square()->row == promotionRow(piece.color(), board_.height())) {
         piece.promote(PieceType::Queen);
     }
 }

@@ -37,11 +37,34 @@ add_executable(kfchess_tests
     io/StandardBoardTest.cpp
     net/OnlineRoomTest.cpp
     net/ProtocolTest.cpp
+    ai/BotTest.cpp
 )
 target_link_libraries(kfchess_tests PRIVATE kfchess_core GTest::gtest_main)
 
 include(GoogleTest)
 gtest_discover_tests(kfchess_tests)
+
+# The parts of the game that need no window. The WebSocket is a fake, so the
+# test plays the server.
+add_executable(kfchess_game_tests
+    game/FakeWebSocketClient.cpp
+    game/LocalMatchTest.cpp
+    game/OnlineMatchTest.cpp
+    game/SelectionTest.cpp
+    game/WebTest.cpp
+    ../game/src/LocalMatch.cpp
+    ../game/src/OnlineMatch.cpp
+    ../game/src/Selection.cpp
+    ../game/src/Web.cpp
+)
+target_include_directories(kfchess_game_tests PRIVATE ../game/src)
+target_link_libraries(kfchess_game_tests PRIVATE kfchess_core GTest::gtest_main)
+# BoardLayout uses raylib's Rectangle, so it needs the game's raylib.
+if(TARGET raylib)
+    target_sources(kfchess_game_tests PRIVATE game/BoardLayoutTest.cpp ../game/src/BoardLayout.cpp)
+    target_link_libraries(kfchess_game_tests PRIVATE raylib)
+endif()
+gtest_discover_tests(kfchess_game_tests)
 
 # Lets tests read the real game files, e.g. assets/board.csv.
 target_compile_definitions(kfchess_tests PRIVATE KFCHESS_ASSETS_DIR="${PROJECT_SOURCE_DIR}/assets")

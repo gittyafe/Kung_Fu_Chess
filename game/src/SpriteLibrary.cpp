@@ -6,6 +6,12 @@
 
 namespace kfgame {
 
+// Before the usings below: WHITE expands to the bare name Color.
+void drawSprite(const Texture2D& texture, Rectangle dest) {
+    const Rectangle source{0, 0, static_cast<float>(texture.width), static_cast<float>(texture.height)};
+    DrawTexturePro(texture, source, dest, Vector2{0, 0}, 0, WHITE);
+}
+
 namespace {
 
 using kfchess::Color;
@@ -64,10 +70,6 @@ Texture2D loadFrame(const std::string& path) {
     return texture;
 }
 
-constexpr int index(Color color, PieceType type, State state) {
-    return (static_cast<int>(color) * 6 + static_cast<int>(type)) * 6 + static_cast<int>(state);
-}
-
 }  // namespace
 
 const Texture2D* Animation::frameAt(float secondsInState, float progress) const {
@@ -82,30 +84,38 @@ const Texture2D* Animation::frameAt(float secondsInState, float progress) const 
     return &frames[static_cast<std::size_t>(frame)];
 }
 
+std::size_t SpriteLibrary::index(Color color, PieceType type, State state) {
+    return static_cast<std::size_t>((static_cast<int>(color) * kTypes + static_cast<int>(type)) * kStates +
+                                    static_cast<int>(state));
+}
+
 SpriteLibrary::SpriteLibrary(const std::string& piecesDir) {
     for (Color color : {Color::White, Color::Black}) {
         for (int t = 0; t < kTypes; ++t) {
             const auto type = static_cast<PieceType>(t);
             for (int s = 0; s < kStates; ++s) {
                 const auto state = static_cast<State>(s);
-                const char* folder = stateFolder(state);
-                if (folder == nullptr) {
-                    continue;
-                }
-                const std::string dir = piecesDir + "/" + pieceFolder(color, type) + "/states/" + folder;
-                Animation& animation = animations_[static_cast<std::size_t>(index(color, type, state))];
-                readConfig(dir + "/config.json", animation);
-                // Frames are numbered 1.png, 2.png, ...
-                for (int n = 1; n <= kMaxFrames; ++n) {
-                    const std::string file = dir + "/sprites/" + std::to_string(n) + ".png";
-                    if (!FileExists(file.c_str())) {
-                        break;
-                    }
-                    animation.frames.push_back(loadFrame(file));
+                if (const char* folder = stateFolder(state)) {
+                    animations_[index(color, type, state)] =
+                        loadAnimation(piecesDir + "/" + pieceFolder(color, type) + "/states/" + folder);
                 }
             }
         }
     }
+}
+
+Animation SpriteLibrary::loadAnimation(const std::string& dir) {
+    Animation animation;
+    readConfig(dir + "/config.json", animation);
+    // Frames are numbered 1.png, 2.png, ...
+    for (int n = 1; n <= kMaxFrames; ++n) {
+        const std::string file = dir + "/sprites/" + std::to_string(n) + ".png";
+        if (!FileExists(file.c_str())) {
+            break;
+        }
+        animation.frames.push_back(loadFrame(file));
+    }
+    return animation;
 }
 
 SpriteLibrary::~SpriteLibrary() {
@@ -117,11 +127,9 @@ SpriteLibrary::~SpriteLibrary() {
 }
 
 const Animation& SpriteLibrary::get(Color color, PieceType type, State state) const {
-    const auto i = static_cast<std::size_t>(index(color, type, state));
-    const Animation& wanted = animations_[i];
+    const Animation& wanted = animations_[index(color, type, state)];
     // Fall back to idle if a state has no sprites.
-    return wanted.frames.empty() ? animations_[static_cast<std::size_t>(index(color, type, State::Idle))]
-                                 : wanted;
+    return wanted.frames.empty() ? animations_[index(color, type, State::Idle)] : wanted;
 }
 
 }  // namespace kfgame

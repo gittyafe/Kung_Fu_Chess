@@ -14,16 +14,11 @@ bool isBishopGeometry(int dr, int dc) {
     return dr == dc;
 }
 
-// White pawns move up (row decreases), black pawns move down.
-int forwardDirection(Color color) {
-    return color == Color::White ? -1 : 1;
-}
-
 bool isPawnGeometry(Color color, Position src, Position dest, int dc, bool isCapture,
                     int boardHeight) {
     const int requiredDir = forwardDirection(color);
     const int actualDir = dest.row - src.row;
-    const int startRow = color == Color::White ? boardHeight - 2 : 1;
+    const int startRow = homeRow(color, boardHeight) + requiredDir;
 
     if (src.column == dest.column) {
         if (isCapture) {

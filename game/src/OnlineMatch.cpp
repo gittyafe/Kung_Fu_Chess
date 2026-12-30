@@ -2,6 +2,8 @@
 
 #include "Web.h"
 
+#include "kfchess/util/Overloaded.h"
+
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -12,10 +14,12 @@ namespace net = kfchess::net;
 
 namespace {
 
-template <class... Ts>
-struct Overloaded : Ts... {
-    using Ts::operator()...;
-};
+// The server turned us away or closed the room, so losing the connection is no news.
+bool isRefusal(OnlineMatch::Status status) {
+    using Status = OnlineMatch::Status;
+    return status == Status::RoomFull || status == Status::RoomTaken || status == Status::NoSuchRoom ||
+           status == Status::RoomClosed;
+}
 
 }  // namespace
 
@@ -29,27 +33,16 @@ void OnlineMatch::update(double frameMs) {
             handle(*message);
         }
     }
-    const bool refused = status_ == Status::RoomFull || status_ == Status::RoomTaken ||
-                         status_ == Status::NoSuchRoom || status_ == Status::RoomClosed;
-    if (socket_.status() == WebSocketClient::Status::Closed && !refused) {
+    if (socket_.status() == WebSocketClient::Status::Closed && !isRefusal(status_)) {
         status_ = Status::Disconnected;
     }
 }
 
 void OnlineMatch::handle(const net::ServerMessage& message) {
-    std::visit(Overloaded{
+    std::visit(kfchess::Overloaded{
                    [&](const net::Welcome& m) { color_ = m.color; },
                    [&](const net::Waiting&) { status_ = Status::Waiting; },
-                   [&](const net::Start&) {
-                       status_ = Status::Playing;
-                       log_.clear();
-                       outcome_.reset();
-                       opponentDeadlineMs_.reset();
-                       opponentGone_ = false;
-                       rematchRequested_ = false;
-                       opponentWantsRematch_ = false;
-                       ++gameNumber_;
-                   },
+                   [&](const net::Start&) { startGame(); },
                    [&](const net::StateUpdate& m) {
                        state_ = m.snapshot;
                        stateAtMs_ = nowMs_;
@@ -81,6 +74,19 @@ void OnlineMatch::handle(const net::ServerMessage& message) {
                message);
 }
 
+void OnlineMatch::startGame() {
+    status_ = Status::Playing;
+    log_.clear();
+    outcome_.reset();
+    opponentDeadlineMs_.reset();
+    opponentGone_ = false;
+    rematchRequested_ = false;
+    opponentWantsRematch_ = false;
+    ++gameNumber_;
+}
+
+void OnlineMatch::send(const net::ClientMessage& message) { socket_.send(net::encode(message)); }
+
 kfchess::GameSnapshot OnlineMatch::snapshot() const {
     kfchess::GameSnapshot now = state_;
     if (status_ != Status::Playing) {
@@ -99,17 +105,17 @@ kfchess::GameSnapshot OnlineMatch::snapshot() const {
 }
 
 void OnlineMatch::move(kfchess::Position from, kfchess::Position to) {
-    socket_.send(net::encode(net::ClientMessage{net::MoveCommand{from, to}}));
+    send(net::MoveCommand{from, to});
 }
 
 void OnlineMatch::jump(kfchess::Position square) {
-    socket_.send(net::encode(net::ClientMessage{net::JumpCommand{square}}));
+    send(net::JumpCommand{square});
 }
 
 void OnlineMatch::playAgain() {
     if (status_ == Status::Over && !opponentGone_ && !watching_) {
         rematchRequested_ = true;
-        socket_.send(net::encode(net::ClientMessage{net::RematchCommand{}}));
+        send(net::RematchCommand{});
     }
 }
 

@@ -1,6 +1,5 @@
 #include "DemoGame.h"
 
-#include "kfchess/io/BoardLoader.h"
 #include "kfchess/io/StandardBoard.h"
 
 #include <algorithm>
@@ -25,7 +24,7 @@ constexpr double kPauseAfterGameMs = 2500;
 DemoGame::DemoGame() : random_(std::random_device{}()) { restart(); }
 
 void DemoGame::restart() {
-    engine_ = std::make_unique<kfchess::GameEngine>(kfchess::loadBoardCsv(kfchess::kStandardBoardCsv));
+    engine_ = std::make_unique<kfchess::GameEngine>(kfchess::standardBoard());
     untilNextMs_ = 500;
     ageMs_ = 0;
     overForMs_ = 0;

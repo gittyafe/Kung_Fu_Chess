@@ -1,6 +1,5 @@
 #include "LocalMatch.h"
 
-#include "kfchess/io/BoardLoader.h"
 #include "kfchess/io/StandardBoard.h"
 
 #include <cmath>
@@ -8,7 +7,8 @@
 namespace kfgame {
 
 void LocalMatch::newGame() {
-    engine_ = std::make_unique<kfchess::GameEngine>(kfchess::loadBoardCsv(kfchess::kStandardBoardCsv));
+    engine_ = std::make_unique<kfchess::GameEngine>(kfchess::standardBoard());
+    bot_ = std::make_unique<kfchess::Bot>(kfchess::Color::Black);
     log_.clear();
     pendingMs_ = 0;
     ++gameNumber_;
@@ -23,7 +23,9 @@ void LocalMatch::update(double frameMs) {
     const double elapsedMs = frameMs + pendingMs_;
     const double wholeMs = std::floor(elapsedMs);
     pendingMs_ = elapsedMs - wholeMs;
-    engine_->advance(static_cast<int>(wholeMs));
+    const auto ms = static_cast<int>(wholeMs);
+    engine_->advance(ms);
+    bot_->update(*engine_, ms);
 }
 
 std::optional<Outcome> LocalMatch::outcome() const {

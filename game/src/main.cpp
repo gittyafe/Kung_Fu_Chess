@@ -56,13 +56,10 @@ int main() {
 #ifdef __EMSCRIPTEN__
     // No FLAG_WINDOW_RESIZABLE here: followBrowserSize() resizes the canvas.
     SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);
-#else
-    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);
-#endif
-#ifdef __EMSCRIPTEN__
     const int width = browserWidth();  // followBrowserSize() switches to real pixels
     const int height = browserHeight();
 #else
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);
     const int width = 1100;
     const int height = 760;
 #endif

@@ -1,6 +1,5 @@
 #include "kfchess/net/OnlineRoom.h"
 
-#include "kfchess/io/BoardLoader.h"
 #include "kfchess/io/StandardBoard.h"
 
 #include <algorithm>
@@ -33,30 +32,48 @@ std::variant<OnlineRoom::PeerId, OnlineRoom::JoinError> OnlineRoom::join(Intent 
         return JoinError::NoSuchRoom;
     }
 
-    std::optional<Color> free;
+    if (const auto color = freeSeat()) {
+        return takeSeat(*color);
+    }
+    return addSpectator();  // both seats are taken, so the game has started
+}
+
+std::optional<Color> OnlineRoom::colorOf(PeerId peer) {
+    switch (peer) {
+        case kWhite: return Color::White;
+        case kBlack: return Color::Black;
+        default:     return std::nullopt;
+    }
+}
+
+bool OnlineRoom::isSpectator(PeerId peer) const {
+    return std::ranges::find(spectators_, peer) != spectators_.end();
+}
+
+std::optional<Color> OnlineRoom::freeSeat() const {
     for (const Color color : {Color::White, Color::Black}) {
         if (!seat(color).connected) {
-            free = color;
-            break;
+            return color;
         }
     }
-    if (!free) {
-        // Both seats are taken, so the game has started: watch it.
-        if (spectators_.size() >= kMaxSpectators) {
-            return JoinError::Full;
-        }
-        const PeerId id = nextSpectator_++;
-        spectators_.push_back(id);
-        send(id, Watching{});
-        sendGameTo(id);
-        if (phase_ == Phase::Over && result_) {
-            send(id, *result_);
-        }
-        return id;
+    return std::nullopt;
+}
+
+std::variant<OnlineRoom::PeerId, OnlineRoom::JoinError> OnlineRoom::addSpectator() {
+    if (spectators_.size() >= kMaxSpectators) {
+        return JoinError::Full;
     }
-    const Color color = *free;
-    seat(color).connected = true;
-    seat(color).wantsRematch = false;
+    const PeerId id = nextSpectator_++;
+    spectators_.push_back(id);
+    send(id, Watching{});
+    sendGameTo(id);
+    sendResultTo(id);
+    return id;
+}
+
+OnlineRoom::PeerId OnlineRoom::takeSeat(Color color) {
+    const PeerId peer = peerOf(color);
+    seat(color) = Seat{.connected = true};
     send(color, Welcome{color});
 
     if (phase_ == Phase::Waiting) {
@@ -65,20 +82,18 @@ std::variant<OnlineRoom::PeerId, OnlineRoom::JoinError> OnlineRoom::join(Intent 
         } else {
             send(color, Waiting{});
         }
-        return peerOf(color);
+        return peer;
     }
 
     // Coming back to a game in progress, or to one that just ended.
-    sendGameTo(peerOf(color));
+    sendGameTo(peer);
     if (phase_ == Phase::Playing && absent_ == color) {
         graceLeftMs_.reset();
         absent_.reset();
         send(opposite(color), OpponentBack{});
     }
-    if (phase_ == Phase::Over && result_) {
-        send(color, *result_);
-    }
-    return peerOf(color);
+    sendResultTo(peer);
+    return peer;
 }
 
 ServerMessage OnlineRoom::errorMessage(JoinError error) {
@@ -91,17 +106,14 @@ ServerMessage OnlineRoom::errorMessage(JoinError error) {
 }
 
 void OnlineRoom::leave(PeerId peer) {
-    if (const auto it = std::find(spectators_.begin(), spectators_.end(), peer); it != spectators_.end()) {
-        spectators_.erase(it);
-        return;
+    if (isSpectator(peer)) {
+        std::erase(spectators_, peer);
+    } else if (const auto color = colorOf(peer); color && seat(*color).connected) {
+        leaveSeat(*color);
     }
-    if (peer != kWhite && peer != kBlack) {
-        return;
-    }
-    const Color color = peer == kWhite ? Color::White : Color::Black;
-    if (!seat(color).connected) {
-        return;
-    }
+}
+
+void OnlineRoom::leaveSeat(Color color) {
     seat(color) = Seat{};
     const Color other = opposite(color);
     if (!seat(other).connected) {
@@ -122,53 +134,51 @@ void OnlineRoom::leave(PeerId peer) {
 }
 
 void OnlineRoom::receive(PeerId peer, std::string_view json) {
-    if (std::find(spectators_.begin(), spectators_.end(), peer) != spectators_.end()) {
+    if (isSpectator(peer)) {
         send(peer, Rejected{"spectator"});
         return;
     }
-    if (peer != kWhite && peer != kBlack) {
+    const auto color = colorOf(peer);
+    if (!color || !seat(*color).connected) {
         return;
     }
-    const Color color = peer == kWhite ? Color::White : Color::Black;
-    if (!seat(color).connected) {
+    if (const auto message = parseClientMessage(json)) {
+        handleCommand(*color, *message);
+    } else {
+        send(*color, Rejected{"bad_message"});
+    }
+}
+
+void OnlineRoom::requestRematch(Color color) {
+    if (phase_ != Phase::Over) {
         return;
     }
-    const auto message = parseClientMessage(json);
-    if (!message) {
-        send(color, Rejected{"bad_message"});
-        return;
+    seat(color).wantsRematch = true;
+    const Color other = opposite(color);
+    if (seat(other).wantsRematch) {
+        startGame();
+    } else if (seat(other).connected) {
+        send(other, RematchOffer{});
     }
-    handleCommand(color, *message);
 }
 
 void OnlineRoom::handleCommand(Color color, const ClientMessage& message) {
     if (std::holds_alternative<RematchCommand>(message)) {
-        if (phase_ != Phase::Over) {
-            return;
-        }
-        seat(color).wantsRematch = true;
-        if (seat(opposite(color)).wantsRematch) {
-            startGame();
-        } else if (seat(opposite(color)).connected) {
-            send(opposite(color), RematchOffer{});
-        }
+        requestRematch(color);
         return;
     }
-
     if (phase_ != Phase::Playing) {
         send(color, Rejected{"not_playing"});
         return;
     }
-    const Position from = std::holds_alternative<MoveCommand>(message) ? std::get<MoveCommand>(message).from
-                                                                       : std::get<JumpCommand>(message).square;
+    const auto* move = std::get_if<MoveCommand>(&message);
+    const Position from = move != nullptr ? move->from : std::get<JumpCommand>(message).square;
     const Piece* piece = engine_->board().pieceAt(from);
     if (piece == nullptr || piece->color() != color) {
         send(color, Rejected{"not_your_piece"});
         return;
     }
-    const MoveStatus status = std::holds_alternative<MoveCommand>(message)
-                                  ? engine_->requestMove(from, std::get<MoveCommand>(message).to).status
-                                  : engine_->requestJump(from);
+    const MoveStatus status = move != nullptr ? engine_->requestMove(from, move->to).status : engine_->requestJump(from);
     if (status != MoveStatus::Success) {
         send(color, Rejected{std::string(toString(status))});
         return;
@@ -226,7 +236,7 @@ void OnlineRoom::reset() {
 }
 
 void OnlineRoom::startGame() {
-    engine_ = std::make_unique<GameEngine>(loadBoardCsv(kStandardBoardCsv));
+    engine_ = std::make_unique<GameEngine>(standardBoard());
     engine_->addMoveListener([this](const MoveRecord& move) { broadcastEvent(MoveEvent{move}); });
     engine_->addCaptureListener([this](const CaptureRecord& capture) { broadcastEvent(CaptureEvent{capture}); });
     phase_ = Phase::Playing;
@@ -267,6 +277,12 @@ void OnlineRoom::sendGameTo(PeerId peer) {
         outbox_.push_back({peer, event});
     }
     send(peer, StateUpdate{engine_->snapshot()});
+}
+
+void OnlineRoom::sendResultTo(PeerId peer) {
+    if (phase_ == Phase::Over && result_) {
+        send(peer, *result_);
+    }
 }
 
 void OnlineRoom::send(std::optional<PeerId> to, const ServerMessage& message) {

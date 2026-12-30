@@ -1,6 +1,8 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
+#include <string_view>
 
 // The page around the game: its address, the server and the clipboard.
 // On the desktop online play is off and these do nothing.
@@ -18,8 +20,9 @@ std::string socketUrl(const std::string& code, bool create);
 void copyText(const std::string& text);
 
 // Room codes: 4 characters without look-alikes (no I, O, 0 or 1).
+inline constexpr std::size_t kRoomCodeLength = 4;
 std::string newRoomCode();
 bool isRoomCodeChar(char c);
-bool isRoomCode(std::string_view code);  // four characters from the code alphabet
+bool isRoomCode(std::string_view code);
 
 }  // namespace kfgame::web

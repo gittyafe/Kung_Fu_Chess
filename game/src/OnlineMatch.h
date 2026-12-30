@@ -42,6 +42,8 @@ public:
 
 private:
     void handle(const kfchess::net::ServerMessage& message);
+    void startGame();
+    void send(const kfchess::net::ClientMessage& message);
 
     std::string roomCode_;
     WebSocketClient socket_;

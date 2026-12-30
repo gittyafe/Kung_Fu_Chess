@@ -1,21 +1,15 @@
 #pragma once
 
+#include "BoardLayout.h"
+#include "Match.h"
 #include "SpriteLibrary.h"
-
-#include "kfchess/engine/GameLog.h"
-
-#include <raylib.h>
 
 namespace kfgame {
 
-// A player's card beside the board: name and score, the enemy pieces they
-// took, and their latest moves (as in the Java PlayerPanelStyle).
-void drawPlayerPanel(Rectangle area, kfchess::Color player, const kfchess::GameLog& log,
-                     const SpriteLibrary& sprites, bool highlighted);
-
-// The same in one row, above or below the board in narrow windows:
-// name, score, the pieces taken, and the last move.
-void drawPlayerStrip(Rectangle area, kfchess::Color player, const kfchess::GameLog& log,
-                     const SpriteLibrary& sprites, bool highlighted);
+// Both players of a match, around the board: a card on each side, or in
+// compact mode a strip above and below. Each shows the name and score, the
+// enemy pieces they took and their latest moves (as in the Java PlayerPanelStyle).
+// This screen's own player is on the left, or at the bottom.
+void drawPlayers(const BoardLayout& layout, const Match& match, const SpriteLibrary& sprites);
 
 }  // namespace kfgame

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "kfchess/model/Board.h"
+
 #include <string_view>
 
 namespace kfchess {
@@ -15,5 +17,8 @@ inline constexpr std::string_view kStandardBoardCsv =
     ",,,,,,,\n"
     "wP,wP,wP,wP,wP,wP,wP,wP\n"
     "wR,wN,wB,wK,wQ,wB,wN,wR\n";
+
+// A new board with every piece in its starting place.
+Board standardBoard();
 
 }  // namespace kfchess

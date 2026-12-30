@@ -3,7 +3,6 @@
 #include <algorithm>
 #include <cstdlib>
 #include <random>
-#include <string_view>
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>
@@ -75,7 +74,7 @@ std::string newRoomCode() {
     std::random_device random;  // crypto.getRandomValues in the browser
     std::uniform_int_distribution<std::size_t> pick(0, kCodeChars.size() - 1);
     std::string code;
-    for (int i = 0; i < 4; ++i) {
+    while (code.size() < kRoomCodeLength) {
         code += kCodeChars[pick(random)];
     }
     return code;
@@ -84,7 +83,7 @@ std::string newRoomCode() {
 bool isRoomCodeChar(char c) { return kCodeChars.find(c) != std::string_view::npos; }
 
 bool isRoomCode(std::string_view code) {
-    return code.size() == 4 && std::all_of(code.begin(), code.end(), isRoomCodeChar);
+    return code.size() == kRoomCodeLength && std::ranges::all_of(code, isRoomCodeChar);
 }
 
 }  // namespace kfgame::web

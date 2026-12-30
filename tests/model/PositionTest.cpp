@@ -41,3 +41,10 @@ TEST(PositionTest, ParseRejectsMalformedSquares) {
         EXPECT_EQ(Position::parse(text), std::nullopt) << text;
     }
 }
+
+TEST(PositionTest, DistanceIsTheLargerAxis) {
+    EXPECT_EQ(distanceInCells(Position{2, 2}, Position{2, 2}), 0);
+    EXPECT_EQ(distanceInCells(Position{7, 1}, Position{3, 1}), 4);
+    EXPECT_EQ(distanceInCells(Position{0, 0}, Position{3, 3}), 3);
+    EXPECT_EQ(distanceInCells(Position{0, 1}, Position{2, 0}), 2);
+}

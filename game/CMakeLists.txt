@@ -21,14 +21,19 @@ FetchContent_MakeAvailable(raylib)
 
 add_executable(kfchess_game
     src/BoardLayout.cpp
+    src/BoardView.cpp
+    src/Cards.cpp
     src/DemoGame.cpp
     src/Game.cpp
     src/LocalMatch.cpp
     src/OnlineMatch.cpp
     src/PlayerPanel.cpp
+    src/Selection.cpp
     src/Sounds.cpp
     src/SpriteLibrary.cpp
     src/Text.cpp
+    src/TitleScreen.cpp
+    src/Ui.cpp
     src/WebSocketClient.cpp
     src/Web.cpp
     src/main.cpp

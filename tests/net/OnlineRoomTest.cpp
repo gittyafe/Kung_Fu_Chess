@@ -304,3 +304,49 @@ TEST_F(OnlineRoomTest, SpectatorIdsAreNotReused) {
     const auto second = std::get<OnlineRoom::PeerId>(join());
     EXPECT_NE(first, second) << "a message for the old spectator can't reach the new one";
 }
+
+TEST_F(OnlineRoomTest, AJumpIsPlayedAndShared) {
+    startGame();
+    room.receive(kWhite, R"({"type":"jump","square":"e7"})");
+    const auto outbox = room.takeOutbox();
+    EXPECT_EQ(summary(outbox), (Lines{"state->all"}));
+    const auto message = parseServerMessage(outbox.at(0).json);
+    ASSERT_TRUE(message && std::holds_alternative<StateUpdate>(*message));
+    int jumping = 0;
+    for (const PieceSnapshot& piece : std::get<StateUpdate>(*message).snapshot.pieces) {
+        if (piece.state == State::Jumping) {
+            ++jumping;
+            EXPECT_EQ(piece.square, (Position{6, 4}));
+        }
+    }
+    EXPECT_EQ(jumping, 1);
+}
+
+// Leaving after the end has no countdown, and drops a rematch that was asked for.
+TEST_F(OnlineRoomTest, LeavingAFinishedGameCancelsTheRematch) {
+    startGame();
+    room.leave(kBlack);
+    room.advance(OnlineRoom::kGraceMs);
+    join();
+    room.receive(kWhite, R"({"type":"rematch"})");
+    room.takeOutbox();
+
+    room.leave(kBlack);
+    const auto outbox = room.takeOutbox();
+    ASSERT_EQ(summary(outbox), (Lines{"opponent_left->white"}));
+    EXPECT_EQ(std::get<OpponentLeft>(*parseServerMessage(outbox[0].json)).graceMs, 0);
+    EXPECT_EQ(room.msUntilNextEvent(), std::nullopt);
+
+    join();
+    room.takeOutbox();
+    room.receive(kBlack, R"({"type":"rematch"})");
+    EXPECT_EQ(summary(room.takeOutbox()), (Lines{"rematch_offer->white"})) << "both must ask again";
+}
+
+TEST_F(OnlineRoomTest, UnknownPeersAreIgnored) {
+    startGame();
+    room.receive(99, kWhitePawnMove);
+    room.leave(99);
+    EXPECT_TRUE(room.takeOutbox().empty());
+    EXPECT_FALSE(room.isEmpty());
+}

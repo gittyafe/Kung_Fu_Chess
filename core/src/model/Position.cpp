@@ -1,6 +1,8 @@
 #include "kfchess/model/Position.h"
 
+#include <algorithm>
 #include <charconv>
+#include <cstdlib>
 #include <ostream>
 
 namespace kfchess {
@@ -21,6 +23,10 @@ std::optional<Position> Position::parse(std::string_view text) {
         return std::nullopt;
     }
     return Position{.row = number - 1, .column = text[0] - 'a'};
+}
+
+int distanceInCells(Position from, Position to) {
+    return std::max(std::abs(to.row - from.row), std::abs(to.column - from.column));
 }
 
 std::ostream& operator<<(std::ostream& os, const Position& position) {

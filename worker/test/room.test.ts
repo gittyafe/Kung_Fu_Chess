@@ -1,3 +1,4 @@
+import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 import { connect, newCode, roomWithFakeClock, type Peer } from "./helpers";
 
@@ -88,6 +89,40 @@ describe("playing", () => {
     }
     expect(await white.next("game_over")).toMatchObject({ winner: "white", reason: "king" });
     expect(await black.next("game_over")).toMatchObject({ winner: "white" });
+  });
+});
+
+describe("jumps and bad input", () => {
+  it("captures an attacker that lands on a jumping piece", async () => {
+    const code = newCode();
+    const room = await roomWithFakeClock(code);
+    const { white, black } = await startedGame(code);
+    white.send({ type: "move", from: "e7", to: "e5" });
+    black.send({ type: "move", from: "d2", to: "d4" });
+    await room.tick(SETTLE_MS);
+
+    white.send({ type: "move", from: "e5", to: "d4" });
+    await room.tick(500);
+    black.send({ type: "jump", square: "d4" });
+    await room.tick(1000);
+    expect(await white.next("capture")).toMatchObject({ piece: "P", by: "black", color: "white" });
+  });
+
+  it("survives garbage and oversized messages", async () => {
+    const code = newCode();
+    const room = await roomWithFakeClock(code);
+    const { white, black } = await startedGame(code);
+
+    white.sendRaw("not json");
+    white.sendRaw(JSON.stringify({ type: "move", from: "e7", to: "e5", padding: "x".repeat(2000) }));
+    white.send({ type: "move", from: "g8", to: "f6" });
+    await room.tick(SETTLE_MS);
+    expect(await black.next("move")).toMatchObject({ from: "g8", to: "f6" }); // the oversized one was dropped
+  });
+
+  it("answers a plain request for a room with 426", async () => {
+    const response = await exports.default.fetch(`http://test/ws/${newCode()}`);
+    expect(response.status).toBe(426);
   });
 });
 

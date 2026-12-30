@@ -1,3 +1,5 @@
+#include "kfchess/io/BoardLoader.h"
+#include "kfchess/io/BoardPrinter.h"
 #include "kfchess/io/StandardBoard.h"
 
 #include <gtest/gtest.h>
@@ -16,4 +18,9 @@ TEST(StandardBoardTest, MatchesAssetsBoardCsv) {
         lines << line << '\n';
     }
     EXPECT_EQ(lines.str(), kfchess::kStandardBoardCsv);
+}
+
+TEST(StandardBoardTest, BuildsTheStartingPosition) {
+    EXPECT_EQ(kfchess::boardToString(kfchess::standardBoard()),
+              kfchess::boardToString(kfchess::loadBoardCsv(kfchess::kStandardBoardCsv)));
 }

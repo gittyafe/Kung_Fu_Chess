@@ -73,12 +73,22 @@ private:
     Seat& seat(Color color) { return seats_[color == Color::White ? 0 : 1]; }
     const Seat& seat(Color color) const { return seats_[color == Color::White ? 0 : 1]; }
 
+    static std::optional<Color> colorOf(PeerId peer);  // nullopt for anyone but the two players
+    bool isSpectator(PeerId peer) const;
+    std::optional<Color> freeSeat() const;
+    std::variant<PeerId, JoinError> addSpectator();
+    PeerId takeSeat(Color color);
+    void leaveSeat(Color color);
+
     void reset();
     void startGame();
     void finish(std::optional<Color> winner, const std::string& reason);
-    void handleCommand(Color seat, const ClientMessage& message);
+    void handleCommand(Color color, const ClientMessage& message);
+    void requestRematch(Color color);
     void sendState(bool onlyIfChanged);
+    // The whole game so far, for someone who arrives in the middle.
     void sendGameTo(PeerId peer);
+    void sendResultTo(PeerId peer);
     void send(std::optional<PeerId> to, const ServerMessage& message);
     void send(Color seat, const ServerMessage& message) { send(peerOf(seat), message); }
     void broadcastEvent(const ServerMessage& message);

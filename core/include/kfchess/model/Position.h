@@ -23,6 +23,9 @@ struct Position {
     static std::optional<Position> parse(std::string_view text);
 };
 
+// Squares a king would need from one to the other: the larger of the two axes.
+int distanceInCells(Position from, Position to);
+
 // Lets GoogleTest (and std::cout) print a Position, e.g. in a failed assertion.
 std::ostream& operator<<(std::ostream& os, const Position& position);
 

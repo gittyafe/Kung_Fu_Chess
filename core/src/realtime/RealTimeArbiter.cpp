@@ -43,24 +43,17 @@ void RealTimeArbiter::startJump(Piece& piece) {
                       .durationMs = kJumpMs});
 }
 
-void RealTimeArbiter::startShortRest(Piece& piece) {
-    piece.setState(State::ShortRest);
-    rests_.push_back(
-        {.pieceId = piece.id(),
-         .destination = std::nullopt,
-         .timeLeftMs = kShortRestMs,
-         .isJump = false,
-         .durationMs = kShortRestMs});
-}
+void RealTimeArbiter::startShortRest(Piece& piece) { startRest(piece, State::ShortRest, kShortRestMs); }
 
-void RealTimeArbiter::startLongRest(Piece& piece) {
-    piece.setState(State::LongRest);
-    rests_.push_back(
-        {.pieceId = piece.id(),
-         .destination = std::nullopt,
-         .timeLeftMs = kLongRestMs,
-         .isJump = false,
-         .durationMs = kLongRestMs});
+void RealTimeArbiter::startLongRest(Piece& piece) { startRest(piece, State::LongRest, kLongRestMs); }
+
+void RealTimeArbiter::startRest(Piece& piece, State state, int restMs) {
+    piece.setState(state);
+    rests_.push_back({.pieceId = piece.id(),
+                      .destination = std::nullopt,
+                      .timeLeftMs = restMs,
+                      .isJump = false,
+                      .durationMs = restMs});
 }
 
 const MovingPiece* RealTimeArbiter::activeMotionOf(int pieceId) const {

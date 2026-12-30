@@ -5,6 +5,7 @@
 #include <raylib.h>
 
 #include <array>
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -20,6 +21,9 @@ struct Animation {
     // `progress` (0..1) drives animations that don't loop.
     const Texture2D* frameAt(float secondsInState, float progress) const;
 };
+
+// Draws the whole sprite, stretched to dest.
+void drawSprite(const Texture2D& texture, Rectangle dest);
 
 // The sprites of every piece in every state, loaded from assets/pieces.
 // Needs an open window (textures live on the GPU).
@@ -37,6 +41,9 @@ private:
     static constexpr int kColors = 2;
     static constexpr int kTypes = 6;
     static constexpr int kStates = 6;  // as kfchess::State; Captured stays empty
+
+    static std::size_t index(kfchess::Color color, kfchess::PieceType type, kfchess::State state);
+    static Animation loadAnimation(const std::string& dir);
 
     std::array<Animation, kColors * kTypes * kStates> animations_;
 };

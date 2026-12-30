@@ -31,6 +31,10 @@ export class Peer {
     this.socket.send(JSON.stringify(message));
   }
 
+  sendRaw(text: string): void {
+    this.socket.send(text);
+  }
+
   close(): void {
     this.socket.close(1000, "Bye");
   }

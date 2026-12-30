@@ -1,5 +1,7 @@
 #include "kfchess/net/Protocol.h"
 
+#include "kfchess/util/Overloaded.h"
+
 #include <nlohmann/json.hpp>
 
 #include <array>
@@ -10,11 +12,6 @@ namespace kfchess::net {
 namespace {
 
 using nlohmann::json;
-
-template <class... Ts>
-struct Overloaded : Ts... {
-    using Ts::operator()...;
-};
 
 // Readers that never throw: the server must survive any input.
 
@@ -119,6 +116,25 @@ json winnerToJson(const std::optional<Color>& winner) {
     return winner ? json(colorName(*winner)) : json(nullptr);
 }
 
+std::optional<GameSnapshot> snapshotFromJson(const json& object) {
+    const json* pieces = field(object, "pieces");
+    const json* over = field(object, "over");
+    const auto time = getInt(object, "time");
+    if (pieces == nullptr || !pieces->is_array() || over == nullptr || !over->is_boolean() || !time) {
+        return std::nullopt;
+    }
+    GameSnapshot snapshot;
+    snapshot.isGameOver = over->get<bool>();
+    snapshot.winner = parseColor(getString(object, "winner"));
+    snapshot.elapsedMs = *time;
+    for (const json& item : *pieces) {
+        const auto piece = pieceFromJson(item);
+        if (!piece) return std::nullopt;
+        snapshot.pieces.push_back(*piece);
+    }
+    return snapshot;
+}
+
 json toJson(const ServerMessage& message) {
     return std::visit(
         Overloaded{
@@ -207,22 +223,7 @@ std::optional<ServerMessage> parseServerMessage(std::string_view text) {
     } else if (*type == "start") {
         return Start{};
     } else if (*type == "state") {
-        const json* pieces = field(object, "pieces");
-        const json* over = field(object, "over");
-        const auto time = getInt(object, "time");
-        if (pieces == nullptr || !pieces->is_array() || over == nullptr || !over->is_boolean() || !time) {
-            return std::nullopt;
-        }
-        GameSnapshot snapshot;
-        snapshot.isGameOver = over->get<bool>();
-        snapshot.winner = parseColor(getString(object, "winner"));
-        snapshot.elapsedMs = *time;
-        for (const json& item : *pieces) {
-            const auto piece = pieceFromJson(item);
-            if (!piece) return std::nullopt;
-            snapshot.pieces.push_back(*piece);
-        }
-        return StateUpdate{std::move(snapshot)};
+        if (auto snapshot = snapshotFromJson(object)) return StateUpdate{std::move(*snapshot)};
     } else if (*type == "move") {
         const auto time = getInt(object, "time");
         const auto color = parseColor(getString(object, "color"));

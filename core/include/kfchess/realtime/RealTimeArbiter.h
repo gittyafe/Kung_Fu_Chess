@@ -43,6 +43,8 @@ public:
     std::optional<int> msUntilNextTimer() const;
 
 private:
+    void startRest(Piece& piece, State state, int restMs);
+
     std::vector<MovingPiece> motions_;
     std::vector<MovingPiece> jumps_;
     std::vector<MovingPiece> rests_;

@@ -89,3 +89,10 @@ INSTANTIATE_TEST_SUITE_P(QueenKingAndBackwards, MoveGeometryTest, ::testing::Val
     GeometryCase{PieceType::Pawn, B, {2, 4}, {1, 4}, false, false}));
 
 }  // namespace
+
+TEST(MoveGeometryTest, RowsOfEachColor) {
+    EXPECT_EQ(homeRow(Color::White, 8), 7);
+    EXPECT_EQ(homeRow(Color::Black, 8), 0);
+    EXPECT_EQ(promotionRow(Color::White, 8), 0);
+    EXPECT_EQ(promotionRow(Color::Black, 8), 7);
+}

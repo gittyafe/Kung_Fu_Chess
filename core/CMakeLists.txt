@@ -27,8 +27,12 @@ add_library(kfchess_core
     src/io/BoardParser.cpp
     src/io/BoardPrinter.cpp
     src/io/ScriptRunner.cpp
+    src/io/StandardBoard.cpp
     src/net/OnlineRoom.cpp
     src/net/Protocol.cpp
+    src/ai/Bot.cpp
+    src/ai/BotSight.cpp
+    src/ai/MoveScorer.cpp
 )
 
 target_include_directories(kfchess_core PUBLIC include)

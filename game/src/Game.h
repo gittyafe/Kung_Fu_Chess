@@ -1,25 +1,26 @@
 #pragma once
 
 #include "BoardLayout.h"
-#include "DemoGame.h"
+#include "BoardView.h"
+#include "Cards.h"
 #include "Match.h"
+#include "Selection.h"
 #include "Sounds.h"
 #include "SpriteLibrary.h"
 #include "Text.h"
+#include "TitleScreen.h"
+#include "Ui.h"
 
-#include "kfchess/model/Position.h"
-
+#include <cstddef>
 #include <memory>
-#include <optional>
 #include <string>
-#include <unordered_map>
 
 namespace kfgame {
 
 class OnlineMatch;
 
-// The screens and the board. A Match supplies the game: local (both
-// players on this mouse) or online (one side, the server runs the game).
+// Runs the screens: the title, and a Match, local (against the computer) or
+// online (the server runs the game), with the cards that open over them.
 // Left click selects a piece and then its destination; right click jumps.
 class Game {
 public:
@@ -35,51 +36,43 @@ public:
 private:
     enum class Screen { Title, JoinRoom, Match };
 
-    // When each piece entered its current state, to play its animation from the start.
-    struct StateClock {
-        kfchess::State state = kfchess::State::Idle;
-        double since = 0;
-    };
-
     void startLocal();
     // By value: the code often comes from the match this call replaces.
     void startOnline(std::string code, bool create);
     void backToTitle();
-    void reactToMatch(const kfchess::GameSnapshot& snapshot);
 
-    void handleBoardInput(const BoardLayout& layout, const kfchess::GameSnapshot& snapshot);
-    void clickSquare(kfchess::Position square, const kfchess::GameSnapshot& snapshot);
-    bool controls(kfchess::Color color) const;
+    // What the match shows; the starting position before an online game begins.
+    kfchess::GameSnapshot matchSnapshot() const;
+    void reactToMatch();
 
-    void drawBoard(const BoardLayout& layout, const kfchess::GameSnapshot& snapshot) const;
-    void drawPieces(const BoardLayout& layout, const kfchess::GameSnapshot& snapshot);
-    void drawPanels(const BoardLayout& layout) const;
+    void titleFrame(double frameMs);
+    void joinRoomFrame();
+    void matchFrame(const BoardLayout& layout, const kfchess::GameSnapshot& snapshot);
+    // The card for an online match with no game to show; false when there is one.
+    bool onlineCardFrame();
+    void problemFrame(const Problem& problem, bool retryCreates);
+    void gameOverFrame(int elapsedMs);
+    void readBoardInput(const BoardLayout& layout, const kfchess::GameSnapshot& snapshot);
     void drawStatusLine(const BoardLayout& layout) const;
-    void drawMenu();  // the title screen, its backdrop and the demo board
-    void drawJoinRoom();
-    void drawWaiting();
-    void drawGameOver(const kfchess::GameSnapshot& snapshot);
-    // retryLabel: a second button that reconnects ("Try again", "Create it"); nullptr for none.
-    void drawProblem(const char* title, const char* detail, const char* retryLabel, bool retryCreates);
 
     text::Fonts fonts_;
     SpriteLibrary sprites_;
     Sounds sounds_;
+    Ui ui_;
+    BoardView boardView_{sprites_};
+    TitleScreen title_;
+    JoinRoomCard joinRoomCard_;
+    WaitingCard waitingCard_;
+
     Screen screen_ = Screen::Title;
-    DemoGame demo_;
-    std::unique_ptr<Match> match_;
+    std::unique_ptr<Match> match_;   // set exactly when screen_ is Match
     OnlineMatch* online_ = nullptr;  // match_, when it is online
-    std::optional<kfchess::Position> selected_;
-    std::string typedCode_;
-    double copiedAt_ = -10;  // when "Copy link" was last clicked
-    bool pointerShown_ = false;  // the hand cursor, over a button
+    Selection selection_;
 
     // What the screen already reacted to, so each sound plays once.
     int gameSeen_ = 0;
     std::size_t capturesSeen_ = 0;
     bool outcomeSeen_ = false;
-
-    std::unordered_map<int, StateClock> clocks_;
 };
 
 }  // namespace kfgame

@@ -8,27 +8,9 @@ namespace kfchess {
 
 namespace {
 
-bool slides(PieceType type) {
-    return type == PieceType::Rook || type == PieceType::Bishop || type == PieceType::Queen;
-}
-
 // -1, 0 or 1, like Java's Integer.compare.
 int sign(int value) {
     return (value > 0) - (value < 0);
-}
-
-// Every square strictly between src and dest must be empty.
-bool isPathClear(const Board& board, Position src, Position dest) {
-    const int stepRow = sign(dest.row - src.row);
-    const int stepCol = sign(dest.column - src.column);
-
-    for (Position current{src.row + stepRow, src.column + stepCol}; current != dest;
-         current.row += stepRow, current.column += stepCol) {
-        if (board.pieceAt(current) != nullptr) {
-            return false;
-        }
-    }
-    return true;
 }
 
 // A pawn's double step also needs the square it jumps over to be empty.
@@ -36,11 +18,23 @@ bool isPawnDoubleStepClear(const Board& board, const Piece& pawn, Position src, 
     if (std::abs(dest.row - src.row) != 2) {
         return true;
     }
-    const int stepRow = pawn.color() == Color::White ? -1 : 1;
-    return board.pieceAt(Position{src.row + stepRow, src.column}) == nullptr;
+    return board.pieceAt(Position{src.row + forwardDirection(pawn.color()), src.column}) == nullptr;
 }
 
 }  // namespace
+
+bool isPathClear(const Board& board, Position src, Position dest, std::optional<Position> ignored) {
+    const int stepRow = sign(dest.row - src.row);
+    const int stepCol = sign(dest.column - src.column);
+
+    for (Position current{src.row + stepRow, src.column + stepCol}; current != dest;
+         current.row += stepRow, current.column += stepCol) {
+        if (current != ignored && board.pieceAt(current) != nullptr) {
+            return false;
+        }
+    }
+    return true;
+}
 
 bool isValidMove(const Board& board, const Piece& piece, Position dest) {
     if (!piece.isOnBoard()) {

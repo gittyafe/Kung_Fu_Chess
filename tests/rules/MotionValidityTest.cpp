@@ -86,3 +86,14 @@ TEST_F(MotionValidityTest, CapturedPieceCannotMove) {
 
     EXPECT_FALSE(isValidMove(board, *rook, Position{0, 4}));
 }
+
+// The bot asks what a slider could reach once the piece in the way has left.
+TEST_F(MotionValidityTest, PathIgnoresTheGivenSquareOnly) {
+    board.addPiece(Color::White, PieceType::Pawn, Position{0, 2});
+
+    EXPECT_FALSE(isPathClear(board, Position{0, 0}, Position{0, 4}));
+    EXPECT_TRUE(isPathClear(board, Position{0, 0}, Position{0, 4}, Position{0, 2}));
+
+    board.addPiece(Color::White, PieceType::Pawn, Position{0, 3});
+    EXPECT_FALSE(isPathClear(board, Position{0, 0}, Position{0, 4}, Position{0, 2}));
+}

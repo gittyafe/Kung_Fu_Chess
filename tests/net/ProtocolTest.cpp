@@ -97,3 +97,24 @@ TEST(ProtocolTest, MalformedServerMessagesAreRejected) {
         EXPECT_EQ(parseServerMessage(text), std::nullopt) << text;
     }
 }
+
+TEST(ProtocolTest, MessagesWithoutFieldsRoundTrip) {
+    for (const ServerMessage& message :
+         {ServerMessage{Waiting{}}, ServerMessage{Start{}}, ServerMessage{OpponentBack{}}, ServerMessage{RematchOffer{}},
+          ServerMessage{RoomFull{}}, ServerMessage{RoomTaken{}}, ServerMessage{NoSuchRoom{}}, ServerMessage{Watching{}},
+          ServerMessage{RoomClosed{}}}) {
+        const auto copy = parseServerMessage(encode(message));
+        ASSERT_TRUE(copy) << encode(message);
+        EXPECT_EQ(copy->index(), message.index()) << encode(message);
+    }
+}
+
+TEST(ProtocolTest, EveryPieceStateRoundTrips) {
+    for (const State state : {State::Idle, State::Moving, State::Jumping, State::ShortRest, State::LongRest}) {
+        GameSnapshot snapshot;
+        snapshot.pieces.push_back({.id = 1, .square = {6, 4}, .target = {6, 4}, .state = state});
+        const auto copy = parseServerMessage(encode(ServerMessage{StateUpdate{snapshot}}));
+        ASSERT_TRUE(copy) << state;
+        EXPECT_EQ(std::get<StateUpdate>(*copy).snapshot.pieces.at(0).state, state);
+    }
+}
